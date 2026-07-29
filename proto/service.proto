@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package enterprise.ai;
+
+option go_package = "github.com/enterprise/genai/proto/v1";
+
+// 1. Auth Service
+service AuthService {
+  rpc ValidateToken (TokenRequest) returns (TokenResponse);
+  rpc GetUserPermissions (UserPermissionRequest) returns (UserPermissionResponse);
+}
+
+message TokenRequest {
+  string token = 1;
+}
+
+message TokenResponse {
+  bool is_valid = 1;
+  string user_id = 2;
+  string email = 3;
+  string role = 4;
+  string tenant_id = 5;
+}
+
+message UserPermissionRequest {
+  string user_id = 1;
+  string resource = 2;
+}
+
+message UserPermissionResponse {
+  bool allowed = 1;
+  repeated string permissions = 2;
+}
+
+// 2. Search Service
+service SearchService {
+  rpc HybridSearch (SearchRequest) returns (SearchResponse);
+}
+
+message SearchRequest {
+  string query = 1;
+  int32 top_k = 2;
+  string workspace_id = 3;
+  repeated float dense_vector = 4;
+}
+
+message SearchResponse {
+  repeated SearchMatch matches = 1;
+  int64 latency_ms = 2;
+}
+
+message SearchMatch {
+  string chunk_id = 1;
+  float score = 2;
+  string text_snippet = 3;
+  string document_title = 4;
+  string source_url = 5;
+}
+
+// 3. Chat & AI Orchestrator Service (LangGraph)
+service AIOrchestrator {
+  rpc ExecuteLangGraphWorkflow (WorkflowRequest) returns (stream WorkflowResponse);
+}
+
+message WorkflowRequest {
+  string session_id = 1;
+  string user_id = 2;
+  string prompt = 3;
+  string workspace_id = 4;
+  string agent_mode = 5;
+}
+
+message WorkflowResponse {
+  string node_id = 1;
+  string step_type = 2;
+  string token_chunk = 3;
+  float confidence_score = 4;
+  bool is_final = 5;
+}
+
+// 4. Document Service
+service DocumentService {
+  rpc GeneratePresignedUrl (UploadUrlRequest) returns (UploadUrlResponse);
+  rpc TriggerIngestion (IngestRequest) returns (IngestResponse);
+}
+
+message UploadUrlRequest {
+  string file_name = 1;
+  string content_type = 2;
+  string workspace_id = 3;
+}
+
+message UploadUrlResponse {
+  string upload_url = 1;
+  string s3_key = 2;
+}
+
+message IngestRequest {
+  string document_id = 1;
+  string source_type = 2;
+  string s3_uri = 3;
+}
+
+message IngestResponse {
+  string job_id = 1;
+  string status = 2;
+}
