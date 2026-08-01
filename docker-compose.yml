@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+  # 1. API Gateway
+  graphql-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - AUTH_GRPC_HOST=auth-service:50051
+      - SEARCH_GRPC_HOST=search-service:50052
+      - AI_GRPC_HOST=ai-orchestrator:50053
+    depends_on:
+      - ai-orchestrator
+      - qdrant
+      - postgres
+      - redis
+
+  # 2. AI Orchestrator (LangGraph Multi-Agent Engine)
+  ai-orchestrator:
+    build:
+      context: ./services/ai-orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "50053:50053"
+    environment:
+      - QDRANT_HOST=http://qdrant:6333
+      - POSTGRES_URL=postgresql://postgres:postgres@postgres:5432/enterprise_rag
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - qdrant
+      - postgres
+      - redis
+
+  # 3. Qdrant Vector Database
+  qdrant:
+    image: qdrant/qdrant:v1.7.4
+    container_name: enterprise-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  # 4. PostgreSQL Database (RDS Local)
+  postgres:
+    image: postgres:16-alpine
+    container_name: enterprise-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=enterprise_rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  # 5. Redis Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: enterprise-redis
+    ports:
+      - "6379:6379"
+
+  # 6. Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: enterprise-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  # 7. Apache Kafka Event Broker
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: enterprise-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    depends_on:
+      - zookeeper
+
+  # 8. Prometheus Metrics Scraper
+  prometheus:
+    image: prom/prometheus:v2.49.1
+    container_name: enterprise-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  # 9. Grafana Observability Dashboard
+  grafana:
+    image: grafana/grafana:10.3.1
+    container_name: enterprise-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+
+volumes:
+  qdrant_data:
+  postgres_data:
