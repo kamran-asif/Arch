@@ -1,11 +1,45 @@
-const { ApolloServer } = require('@apollo/server');
-const { expressMiddleware } = require('@apollo/server/express4');
-const express = require('express');
-const http = require('http');
-const cors = require('cors');
-const grpc = require('@grpc/grpc-js');
-const protoLoader = require('@grpc/proto-loader');
-const path = require('path');
+import { ApolloServer } from '@apollo/server';
+import { expressMiddleware } from '@apollo/server/express4';
+import express, { Request, Response } from 'express';
+import http from 'http';
+import cors from 'cors';
+import * as grpc from '@grpc/grpc-js';
+import * as protoLoader from '@grpc/proto-loader';
+import path from 'path';
+
+// TypeScript Interfaces for Gateway Context & Schemas
+interface GatewayContext {
+  token: string;
+  userId: string;
+}
+
+interface UserType {
+  id: string;
+  email: string;
+  role: string;
+  tenantId: string;
+}
+
+interface SearchMatchResult {
+  chunkId: string;
+  score: number;
+  textSnippet: string;
+  documentTitle: string;
+  sourceUrl: string;
+}
+
+interface SearchResponseResult {
+  matches: SearchMatchResult[];
+  latencyMs: number;
+}
+
+interface ChatChunkResult {
+  nodeId: string;
+  stepType: string;
+  tokenChunk: string;
+  confidenceScore: number;
+  isFinal: boolean;
+}
 
 // Load gRPC Proto definitions
 const PROTO_PATH = path.join(__dirname, '../proto/service.proto');
@@ -16,7 +50,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   defaults: true,
   oneofs: true
 });
-const protoDescriptor = grpc.loadPackageDefinition(packageDefinition);
+const protoDescriptor = grpc.loadPackageDefinition(packageDefinition) as any;
 const enterpriseAi = protoDescriptor.enterprise.ai;
 
 // Instantiate gRPC Client Stubs
@@ -78,14 +112,14 @@ const typeDefs = `#graphql
   }
 `;
 
-// Resolvers connecting GraphQL to gRPC Services
+// Typed Resolvers
 const resolvers = {
   Query: {
-    me: async (_, __, context) => {
-      return new Promise((resolve, reject) => {
+    me: async (_: any, __: any, context: GatewayContext): Promise<UserType> => {
+      return new Promise((resolve) => {
         const token = context.token || 'sample-bearer-token';
-        authClient.ValidateToken({ token }, (err, response) => {
-          if (err || !response.is_valid) {
+        authClient.ValidateToken({ token }, (err: any, response: any) => {
+          if (err || !response?.is_valid) {
             return resolve({
               id: 'guest',
               email: 'guest@enterprise-ai.io',
@@ -103,12 +137,12 @@ const resolvers = {
       });
     },
 
-    hybridSearch: async (_, { query, workspaceId, topK = 5 }) => {
+    hybridSearch: async (_: any, { query, workspaceId, topK = 5 }: { query: string; workspaceId: string; topK?: number }): Promise<SearchResponseResult> => {
       return new Promise((resolve, reject) => {
-        searchClient.HybridSearch({ query, workspace_id: workspaceId, top_k: topK }, (err, response) => {
+        searchClient.HybridSearch({ query, workspace_id: workspaceId, top_k: topK }, (err: any, response: any) => {
           if (err) return reject(err);
           resolve({
-            matches: response.matches.map(m => ({
+            matches: response.matches.map((m: any) => ({
               chunkId: m.chunk_id,
               score: m.score,
               textSnippet: m.text_snippet,
@@ -123,7 +157,11 @@ const resolvers = {
   },
 
   Mutation: {
-    executeAgentWorkflow: async (_, { sessionId, prompt, workspaceId, agentMode = 'STANDARD_RAG' }, context) => {
+    executeAgentWorkflow: async (
+      _: any,
+      { sessionId, prompt, workspaceId, agentMode = 'STANDARD_RAG' }: { sessionId: string; prompt: string; workspaceId: string; agentMode?: string },
+      context: GatewayContext
+    ): Promise<ChatChunkResult> => {
       return new Promise((resolve, reject) => {
         const call = aiClient.ExecuteLangGraphWorkflow({
           session_id: sessionId,
@@ -135,7 +173,7 @@ const resolvers = {
 
         let accumulatedToken = '';
 
-        call.on('data', (chunk) => {
+        call.on('data', (chunk: any) => {
           accumulatedToken += chunk.token_chunk;
           if (chunk.is_final) {
             resolve({
@@ -148,18 +186,18 @@ const resolvers = {
           }
         });
 
-        call.on('error', (err) => reject(err));
+        call.on('error', (err: any) => reject(err));
       });
     }
   }
 };
 
-// Initialize Express + Apollo Server
-async function startGateway() {
+// Start Gateway
+async function startGateway(): Promise<void> {
   const app = express();
   const httpServer = http.createServer(app);
 
-  const server = new ApolloServer({
+  const server = new ApolloServer<GatewayContext>({
     typeDefs,
     resolvers,
   });
@@ -168,19 +206,19 @@ async function startGateway() {
 
   app.use(
     '/graphql',
-    cors(),
+    cors<cors.CorsRequest>(),
     express.json(),
     expressMiddleware(server, {
-      context: async ({ req }) => ({
+      context: async ({ req }: { req: Request }): Promise<GatewayContext> => ({
         token: req.headers.authorization ? req.headers.authorization.replace('Bearer ', '') : '',
-        userId: req.headers['x-user-id'] || 'anonymous'
+        userId: (req.headers['x-user-id'] as string) || 'anonymous'
       }),
     }),
   );
 
   const PORT = process.env.PORT || 4000;
   httpServer.listen(PORT, () => {
-    console.log(`🚀 Apollo GraphQL Gateway ready at http://localhost:${PORT}/graphql`);
+    console.log(`🚀 Apollo TypeScript GraphQL Gateway listening on http://localhost:${PORT}/graphql`);
   });
 }
 

@@ -1,0 +1,25 @@
+{
+  "name": "enterprise-rag-frontend-ts",
+  "version": "1.0.0",
+  "description": "Next.js + React + TypeScript Frontend for Enterprise AI & RAG Platform",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^14.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@apollo/client": "^3.8.8",
+    "graphql": "^16.8.1",
+    "lucide-react": "^0.323.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.48",
+    "@types/react-dom": "^18.2.18"
+  }
+}
