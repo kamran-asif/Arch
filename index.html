@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise AI & RAG System Architecture - Interactive Blueprint & Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+  <!-- Header / Top Bar -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="logo-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Enterprise AI & RAG Platform</h1>
+        <span class="sub-badge">System Architecture Visualizer & Live Flow Simulator</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="view-nav">
+      <button class="nav-tab active" data-tab="architecture-map">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Architecture Map
+      </button>
+      <button class="nav-tab" data-tab="metrics-dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Prometheus & Grafana
+      </button>
+      <button class="nav-tab" data-tab="schemas-specs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        API & Proto Schemas
+      </button>
+      <button class="nav-tab" data-tab="deployment-view">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        CI/CD & Infrastructure
+      </button>
+    </nav>
+
+    <!-- Simulator Controls -->
+    <div class="sim-controls-bar">
+      <div class="select-wrapper">
+        <label for="workflow-select">Simulation Flow:</label>
+        <select id="workflow-select">
+          <option value="ingestion-pipeline">🔴 1. Ingestion: Upload/Webhook ➔ Kafka ➔ Lambda ➔ Embeddings ➔ Qdrant & RDS</option>
+          <option value="multi-agent-rag">🟣 2. Multi-Agent RAG: Question ➔ GraphQL ➔ LangGraph (Retriever/Search/Reasoning) ➔ Reranker ➔ Citation Response</option>
+          <option value="hybrid-search">🔵 3. Hybrid Vector + BM25 Sparse Search</option>
+          <option value="telemetry-scrape">⚡ 4. Prometheus Metrics & Alerting Scrape</option>
+        </select>
+      </div>
+
+      <div class="btn-group">
+        <button id="btn-toggle-sim" class="btn btn-primary">
+          <svg id="play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="sim-btn-text">Start Simulation</span>
+        </button>
+        <button id="btn-reset-sim" class="btn btn-secondary" title="Reset particles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="app-container">
+
+    <!-- TAB 1: ARCHITECTURE MAP & SIMULATOR -->
+    <section id="tab-architecture-map" class="tab-page active">
+      <div class="visualizer-wrapper">
+        
+        <!-- Live System Metric Ticker Bar -->
+        <div class="ticker-bar">
+          <div class="ticker-item">
+            <span class="ticker-label">System Status:</span>
+            <span class="ticker-value status-online">● HEALTHY</span>
+          </div>
+          <div class="ticker-item">
+            <span class="ticker-label">Global QPS:</span>
+            <span id="metric-qps" class="ticker-value highlight">1,482 req/s</span>
+          </div>
+          <div class="ticker-item">
+            <span class="ticker-label">p99 Gateway Latency:</span>
+            <span id="metric-latency" class="ticker-value">18.4 ms</span>
+          </div>
+          <div class="ticker-item">
+            <span class="ticker-label">Kafka Ingestion Rate:</span>
+            <span id="metric-kafka" class="ticker-value">420 msgs/s</span>
+          </div>
+          <div class="ticker-item">
+            <span class="ticker-label">Qdrant Vector p95:</span>
+            <span id="metric-qdrant" class="ticker-value">4.2 ms</span>
+          </div>
+          <div class="ticker-item">
+            <span class="ticker-label">Redis Hit Ratio:</span>
+            <span id="metric-redis" class="ticker-value">94.8%</span>
+          </div>
+        </div>
+
+        <!-- SVG Architecture Canvas & Interactive Diagram -->
+        <div class="canvas-container" id="canvas-container">
+          <svg id="architecture-svg" width="100%" height="1050" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-down" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+              </marker>
+              <linearGradient id="grad-grpc" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.15"/>
+                <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.15"/>
+              </linearGradient>
+            </defs>
+            <g id="connections-group"></g>
+            <g id="particles-group"></g>
+            <g id="nodes-group"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Node Inspector Sidebar / Drawer -->
+      <aside id="node-inspector" class="inspector-drawer hidden">
+        <div class="drawer-header">
+          <div class="drawer-title-group">
+            <span id="inspector-badge" class="tech-badge">MICROSERVICE</span>
+            <h2 id="inspector-name">AI Orchestrator (LangGraph)</h2>
+          </div>
+          <button id="btn-close-inspector" class="btn-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="info-card">
+            <div class="info-row">
+              <span class="info-label">Layer:</span>
+              <span id="inspector-layer" class="info-val">Core Intelligence Fabric</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Protocol:</span>
+              <span id="inspector-protocol" class="info-val highlight">gRPC / HTTP/2 + Protobuf</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Tech Stack:</span>
+              <span id="inspector-stack" class="info-val">Python 3.11, LangGraph, FastAPI, Redis</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Current Latency:</span>
+              <span id="inspector-latency" class="info-val status-good">42.8 ms (p95)</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Scaling / Replicas:</span>
+              <span id="inspector-scaling" class="info-val">8 Auto-scaling pods (EC2/ECS)</span>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>Description & Role</h3>
+            <p id="inspector-desc">Manages multi-step RAG routing, semantic query decomposition, memory persistence, and tool execution state machine using LangGraph cycles.</p>
+          </div>
+
+          <div class="inspector-section">
+            <h3>Active Schema / Contract Snippet</h3>
+            <div class="code-block-wrapper">
+              <pre><code id="inspector-code">service AIOrchestrator {
+  rpc ExecuteLangGraphWorkflow(WorkflowRequest) returns (stream WorkflowResponse);
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>Key Operational Metrics</h3>
+            <div class="mini-metrics-grid">
+              <div class="mini-metric">
+                <span class="mini-title">Requests/sec</span>
+                <span id="inspector-m-qps" class="mini-value">340</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mini-title">Error Rate</span>
+                <span id="inspector-m-err" class="mini-value">0.01%</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mini-title">CPU Utilization</span>
+                <span id="inspector-m-cpu" class="mini-value">48%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TAB 2: PROMETHEUS & GRAFANA METRICS -->
+    <section id="tab-metrics-dashboard" class="tab-page">
+      <div class="dashboard-container">
+        <div class="dashboard-header">
+          <h2>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Prometheus Metrics & Grafana Observability Dashboard
+          </h2>
+          <span class="live-pill">LIVE SCRAPING ENABLED</span>
+        </div>
+
+        <div class="grid-4">
+          <div class="metric-card">
+            <span class="card-title">Total Active RAG Sessions</span>
+            <div class="card-value" id="graf-sessions">1,248</div>
+            <span class="card-sub text-green">↑ 12.4% vs last hour</span>
+          </div>
+          <div class="metric-card">
+            <span class="card-title">Vector Search p99 Latency</span>
+            <div class="card-value" id="graf-vector-p99">5.8 ms</div>
+            <span class="card-sub text-blue">Qdrant HNSW Index</span>
+          </div>
+          <div class="metric-card">
+            <span class="card-title">Kafka Consumer Group Lag</span>
+            <div class="card-value" id="graf-kafka-lag">14 msgs</div>
+            <span class="card-sub text-green">Optimal processing</span>
+          </div>
+          <div class="metric-card">
+            <span class="card-title">Lambda Processing Cost</span>
+            <div class="card-value">$0.042/hr</div>
+            <span class="card-sub">AWS Serverless Execution</span>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-4">
+          <div class="chart-panel">
+            <h3>gRPC IPC Latency Distribution (p50 / p95 / p99)</h3>
+            <div class="sim-chart" id="chart-grpc">
+              <div class="chart-bar-group">
+                <div class="bar-fill p50" style="height: 35%;"></div>
+                <div class="bar-fill p95" style="height: 65%;"></div>
+                <div class="bar-fill p99" style="height: 88%;"></div>
+              </div>
+              <div class="chart-labels">
+                <span>Auth</span><span>Search</span><span>Chat</span><span>AI Orchestrator</span><span>Doc Service</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-panel">
+            <h3>Cache & Database Throughput (QPS)</h3>
+            <div class="sim-chart" id="chart-db">
+              <div class="chart-lines">
+                <div class="legend"><span class="dot redis"></span> Redis Cache (14.2k) <span class="dot qdrant"></span> Qdrant Vector DB (3.8k) <span class="dot postgres"></span> RDS PostgreSQL (1.9k)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: API & PROTO SCHEMAS -->
+    <section id="tab-schemas-specs" class="tab-page">
+      <div class="specs-container">
+        <div class="specs-sidebar">
+          <h3>Architectural Specs</h3>
+          <button class="spec-btn active" data-spec="graphql">GraphQL Gateway SDL</button>
+          <button class="spec-btn" data-spec="proto">gRPC Protobuf Definitions</button>
+          <button class="spec-btn" data-spec="kafka">Kafka Topic Schemas</button>
+          <button class="spec-btn" data-spec="qdrant">Qdrant Vector Payload</button>
+          <button class="spec-btn" data-spec="postgres">PostgreSQL Relational DDL</button>
+          <button class="spec-btn" data-spec="lambda">AWS Lambda Ingestion Code</button>
+        </div>
+
+        <div class="specs-content">
+          <div class="specs-content-header">
+            <h2 id="spec-title">GraphQL Gateway SDL</h2>
+            <button id="btn-copy-spec" class="btn btn-secondary btn-sm">Copy Schema</button>
+          </div>
+          <pre><code id="spec-code-display" class="code-view">loading schema...</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DEPLOYMENT & CI/CD -->
+    <section id="tab-deployment-view" class="tab-page">
+      <div class="deploy-container">
+        <h2>Continuous Integration & Deployment Pipeline</h2>
+        <div class="pipeline-flow">
+          <div class="pipe-step">
+            <div class="step-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 22v-4a48 48 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/></svg>
+            </div>
+            <h4>1. GitHub Push</h4>
+            <p>Feature merge / commit trigger</p>
+          </div>
+          <div class="pipe-arrow">➔</div>
+          <div class="pipe-step">
+            <div class="step-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <h4>2. Docker Containerize</h4>
+            <p>Build OCI Image with gRPC / Protobuf</p>
+          </div>
+          <div class="pipe-arrow">➔</div>
+          <div class="pipe-step">
+            <div class="step-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <h4>3. GitHub Actions</h4>
+            <p>Run unit tests & Security SAST</p>
+          </div>
+          <div class="pipe-arrow">➔</div>
+          <div class="pipe-step">
+            <div class="step-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+            </div>
+            <h4>4. AWS EC2 Cluster</h4>
+            <p>Rolling update deployment to EC2/ECS</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
