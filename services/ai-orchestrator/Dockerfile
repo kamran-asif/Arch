@@ -1,7 +1,11 @@
 FROM python:3.11-slim
 WORKDIR /app
-COPY requirements.txt ./
+COPY services/ai-orchestrator/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
+COPY proto ./proto
+COPY scripts ./scripts
+COPY services/search-service/hybrid_ranker.py ./services/search-service/hybrid_ranker.py
+COPY services/ai-orchestrator ./services/ai-orchestrator
+RUN python scripts/compile_protos.py
 EXPOSE 50053
-CMD ["python", "main.py"]
+CMD ["python", "services/ai-orchestrator/main.py"]

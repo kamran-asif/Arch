@@ -22,8 +22,8 @@ services:
   # 2. AI Orchestrator (LangGraph Multi-Agent Engine)
   ai-orchestrator:
     build:
-      context: ./services/ai-orchestrator
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/ai-orchestrator/Dockerfile
     ports:
       - "50053:50053"
     environment:

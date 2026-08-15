@@ -42,7 +42,7 @@ interface ChatChunkResult {
 }
 
 // Load gRPC Proto definitions
-const PROTO_PATH = path.join(__dirname, '../proto/service.proto');
+const PROTO_PATH = process.env.PROTO_PATH || path.join(__dirname, '../proto/service.proto');
 const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   keepCase: true,
   longs: String,
