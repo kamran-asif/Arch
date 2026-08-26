@@ -107,7 +107,7 @@ syntax = "proto3";
 
 package enterprise.ai;
 
-option go_package = "github.com/enterprise/genai/proto/v1";
+option go_package = "github.com/kamran-asif/Arch/proto/v1";
 
 service AIOrchestrator {
   rpc ExecuteLangGraphWorkflow(WorkflowRequest) returns (stream WorkflowResponse);
