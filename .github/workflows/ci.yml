@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Python RAG & Node Auth Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest flask requests grpcio grpcio-tools langgraph
+
+      - name: Compile gRPC Protobuf contracts
+        run: python scripts/compile_protos.py
+
+      - name: Run Python unit & integration tests
+        run: pytest -v
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Auth Service JWT & RBAC tests
+        run: node tests/test_auth_jwt.js
