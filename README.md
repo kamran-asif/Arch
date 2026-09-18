@@ -1,6 +1,8 @@
 # 🧠 Knowledge Fabric AI (Arch) — Enterprise AI & RAG Platform
 
-> **Event-driven, multi-agent AI knowledge platform connecting GitHub, Slack, Jira, Notion, and Google Drive with hybrid vector search, LangGraph cyclic orchestration, and enterprise microservices.**
+[![CI](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml/badge.svg)](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml)
+
+> **Event-driven, multi-agent AI knowledge platform connecting GitHub, Slack, Jira, Notion, and Google Drive with Reciprocal Rank Fusion (RRF) hybrid vector search, LangGraph cyclic orchestration, and gRPC microservices.**
 
 ---
 
@@ -309,7 +311,26 @@ service SearchService {
 
 - **Prometheus**: Scrapes metrics every 15s from GraphQL Gateway, gRPC services, Qdrant, and Redis.
 - **Grafana**: Pre-configured dashboards tracking:
-  - `p99 Vector Search Latency` (< 5.8 ms)
+  - `p99 Vector Search Latency`
   - `Kafka Consumer Lag`
   - `gRPC RPC Handling Bucket Duration`
-  - `Redis Cache Hit Ratio` (> 94%)
+  - `Redis Cache Hit Ratio`
+
+---
+
+## 🧪 Testing & Verification
+
+Compile the gRPC Protobuf contracts and run the Python & Node.js test suites locally:
+
+```bash
+cp .env.example .env
+python scripts/compile_protos.py
+pytest -v
+node tests/test_auth_jwt.js
+```
+
+Covered test scenarios:
+- **Semantic Sliding-Window Chunking** (`tests/test_chunking.py`): Paragraph-boundary preservation, configurable token overlap, oversized block splitting, and normalized embedding generation.
+- **Reciprocal Rank Fusion & Redis Caching** (`tests/test_hybrid_ranker.py`): Calibrated dense Qdrant + sparse Postgres `ts_rank_cd` score fusion (`1 / (60 + rank)`), cross-modality boosting, deduplication, and cache hit behavior.
+- **Cyclic LangGraph State Machine** (`tests/test_orchestrator_graph.py`): Parallel `Annotated` list reducers across Retriever/Search/Reasoning branches and low-confidence query rewrite loops.
+- **Webhook & JWT Security** (`tests/test_webhooks.py`, `tests/test_auth_jwt.js`): GitHub/Slack HMAC-SHA256 signature verification, replay-window timestamp checks, HS256 JWT validation, and RBAC workspace permissions.
