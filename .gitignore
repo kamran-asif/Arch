@@ -3,6 +3,8 @@ node_modules/
 dist/
 __pycache__/
 .pytest_cache/
+proto/*_pb2.py
+proto/*_pb2_grpc.py
 *.pyc
 .env
 .env.local

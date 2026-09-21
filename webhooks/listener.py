@@ -47,8 +47,10 @@ def verify_webhook_signature(source: str, raw_body: bytes, headers: dict) -> Tup
     if not secret:
         return True, None
 
+    lower_headers = {str(k).lower(): v for k, v in headers.items()}
+
     if source == "github":
-        sig_header = headers.get("X-Hub-Signature-256") or headers.get("x-hub-signature-256")
+        sig_header = lower_headers.get("x-hub-signature-256")
         if not sig_header or not sig_header.startswith("sha256="):
             return False, "missing X-Hub-Signature-256 header"
         expected = "sha256=" + hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
@@ -57,8 +59,8 @@ def verify_webhook_signature(source: str, raw_body: bytes, headers: dict) -> Tup
         return True, None
 
     if source == "slack":
-        timestamp = headers.get("X-Slack-Request-Timestamp") or headers.get("x-slack-request-timestamp")
-        sig_header = headers.get("X-Slack-Signature") or headers.get("x-slack-signature")
+        timestamp = lower_headers.get("x-slack-request-timestamp")
+        sig_header = lower_headers.get("x-slack-signature")
         if not timestamp or not sig_header:
             return False, "missing Slack signature headers"
         try:
@@ -72,7 +74,7 @@ def verify_webhook_signature(source: str, raw_body: bytes, headers: dict) -> Tup
             return False, "invalid Slack HMAC-SHA256 signature"
         return True, None
 
-    generic_sig = headers.get("X-Webhook-Signature") or headers.get("x-webhook-signature")
+    generic_sig = lower_headers.get("x-webhook-signature")
     if not generic_sig:
         return False, "missing X-Webhook-Signature header"
     expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
@@ -105,8 +107,8 @@ def _register_routes(flask_app):
             return jsonify({"error": "malformed JSON payload"}), 400
 
         delivery_id = (
-            headers.get("X-GitHub-Delivery")
-            or headers.get("X-Slack-Event-Id")
+            request.headers.get("X-GitHub-Delivery")
+            or request.headers.get("X-Slack-Event-Id")
             or payload.get("event_id")
             or f"evt_{uuid.uuid4().hex}"
         )
