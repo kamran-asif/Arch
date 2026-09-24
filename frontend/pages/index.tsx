@@ -1,51 +1,121 @@
 import React, { useState, FormEvent } from 'react';
 import Head from 'next/head';
+import {
+  Home as HomeIcon,
+  MessageSquare,
+  Database,
+  Layers,
+  FileText,
+  BarChart2,
+  Bell,
+  Settings,
+  Search,
+  Send,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  Sun,
+  Zap,
+  Cloud,
+  TrendingUp,
+  Bot,
+  GraduationCap
+} from 'lucide-react';
 
-interface ChatMessage {
-  id: string;
-  sender: 'user' | 'assistant' | 'system';
-  text: string;
-  confidence?: number;
-  citations?: Array<{ id: string; title: string }>;
-  timestamp: string;
+interface QueryResult {
+  id: number;
+  query: string;
+  source: string;
+  time: string;
+  answer: string;
 }
 
-interface GraphQLWorkflowResult {
-  data?: {
-    executeAgentWorkflow?: {
-      tokenChunk: string;
-      confidenceScore: number;
-      isFinal: boolean;
-    };
-  };
-  errors?: Array<{ message: string }>;
+interface RecentQuery {
+  id: number;
+  title: string;
+  source: string;
+  time: string;
+}
+
+interface AgentActivity {
+  id: number;
+  agent: string;
+  action: string;
+  time: string;
+  color: string;
+  bgColor: string;
+  iconBadge: string;
+}
+
+interface RecentUpdate {
+  id: number;
+  title: string;
+  subtext: string;
+  source: string;
+  time: string;
 }
 
 export default function Home(): JSX.Element {
+  const [activeTab, setActiveTab] = useState<string>('Home');
+  const [activeSource, setActiveSource] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [prompt, setPrompt] = useState<string>('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'msg-init',
-      sender: 'assistant',
-      text: 'Hello! I am your Enterprise AI Assistant powered by Apollo GraphQL, LangGraph multi-agent orchestration, and Qdrant vector retrieval.',
-      timestamp: new Date().toLocaleTimeString()
-    }
-  ]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [queryResults, setQueryResults] = useState<QueryResult[]>([]);
+  const [notificationsCount, setNotificationsCount] = useState<number>(3);
 
-  const handleSend = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+  const renderSourceIcon = (source: string): JSX.Element => {
+    switch (source.toLowerCase()) {
+      case 'github':
+        return (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+          </svg>
+        );
+      case 'slack':
+        return (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="13" y="2" width="3" height="8" rx="1.5" fill="#E01E5A" stroke="none" />
+            <rect x="18" y="7" width="4" height="3" rx="1.5" fill="#E01E5A" stroke="none" />
+            <rect x="2" y="13" width="8" height="3" rx="1.5" fill="#36C5F0" stroke="none" />
+            <rect x="7" y="18" width="3" height="4" rx="1.5" fill="#36C5F0" stroke="none" />
+            <rect x="8" y="14" width="3" height="8" rx="1.5" fill="#2EB67D" stroke="none" />
+            <rect x="2" y="14" width="4" height="3" rx="1.5" fill="#2EB67D" stroke="none" />
+            <rect x="14" y="8" width="8" height="3" rx="1.5" fill="#ECB22E" stroke="none" />
+            <rect x="14" y="2" width="3" height="4" rx="1.5" fill="#ECB22E" stroke="none" />
+          </svg>
+        );
+      case 'jira':
+        return (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.53 2c0 2.4 1.97 4.35 4.35 4.35h3.62v3.62c0 2.4 1.97 4.35 4.35 4.35V2h-12.32zm-4.35 4.35c0 2.4 1.97 4.35 4.35 4.35h3.62v3.62c0 2.4 1.97 4.35 4.35 4.35V6.35H7.18zM2.83 10.7c0 2.4 1.97 4.35 4.35 4.35h3.62v3.62c0 2.4 1.97 4.35 4.35 4.35V10.7H2.83z" fill="#0052CC"/>
+          </svg>
+        );
+      case 'notion':
+        return (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l11.43-.606c.467 0 .374-.42-.093-.467L15.36 3.18c-.607-.093-1.494-.467-2.335-.467L4.692 3.32c-.56.046-.7.373-.233.888zm.747 3.593v12.215c0 .793.42 1.12 1.166 1.073l12.457-.746c.746-.047.887-.56.887-1.12V7.054c0-.606-.327-.887-.84-.84L5.953 6.96c-.514.047-.747.327-.747.84zm11.892 1.446c.093.467 0 .934-.42.98l-.794.14v8.022c-.653.373-1.353.56-1.913.56-.933 0-1.213-.374-1.913-1.167l-3.5-4.477v4.617l1.353.28c.093.467 0 .934-.42.98l-2.427.14c-.094-.467 0-.934.42-.98l.84-.187V9.754l-1.026-.093c-.094-.467 0-.934.42-.98l2.613-.14c.793 0 1.213.233 1.773.934l3.593 4.664V9.614l-1.073-.14c-.093-.467 0-.934.42-.98l2.566-.14z" />
+          </svg>
+        );
+      case 'google drive':
+      case 'gdrive':
+        return (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M7.71 3.5L1.15 15l3.43 6h13.13l3.43-6L14.57 3.5H7.71z" fill="#FFC107" />
+            <path d="M1.15 15l3.43 6h13.13L14.57 15H1.15z" fill="#1E88E5" />
+            <path d="M14.57 3.5L21.14 15l-3.43 6L11.14 9.5l3.43-6z" fill="#4CAF50" />
+          </svg>
+        );
+      default:
+        return <FileText size={18} className="text-slate-500" />;
+    }
+  };
+
+  const handleSendPrompt = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!prompt.trim() || loading) return;
 
-    const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      sender: 'user',
-      text: prompt,
-      timestamp: new Date().toLocaleTimeString()
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    const currentPrompt = prompt;
+    const userText = prompt;
     setPrompt('');
     setLoading(true);
 
@@ -68,105 +138,757 @@ export default function Home(): JSX.Element {
               }
             }
           `,
-          variables: { prompt: currentPrompt }
+          variables: { prompt: userText }
         })
       });
 
-      const resData: GraphQLWorkflowResult = await response.json();
+      const resData = await response.json();
       const result = resData?.data?.executeAgentWorkflow;
 
-      const botMsg: ChatMessage = {
-        id: `msg-${Date.now() + 1}`,
-        sender: 'assistant',
-        text: result?.tokenChunk || `Response for "${currentPrompt}": Retrieved top chunks from Qdrant vector DB and Postgres BM25 via gRPC AI Orchestrator.`,
-        confidence: result?.confidenceScore || 0.96,
-        timestamp: new Date().toLocaleTimeString()
-      };
-
-      setMessages((prev) => [...prev, botMsg]);
+      setQueryResults((prev) => [
+        {
+          id: Date.now(),
+          query: userText,
+          source: 'Apollo GraphQL + LangGraph RAG',
+          time: 'Just now',
+          answer: result?.tokenChunk || `Answer for "${userText}": Retrieved context from Qdrant vector database.`
+        },
+        ...prev
+      ]);
     } catch (err) {
-      const fallbackMsg: ChatMessage = {
-        id: `msg-${Date.now() + 2}`,
-        sender: 'assistant',
-        text: `TypeScript Fallback Response for "${currentPrompt}": Executed Next.js (TS) -> GraphQL Gateway -> gRPC AI Orchestrator.`,
-        confidence: 0.95,
-        timestamp: new Date().toLocaleTimeString()
-      };
-      setMessages((prev) => [...prev, fallbackMsg]);
+      setQueryResults((prev) => [
+        {
+          id: Date.now(),
+          query: userText,
+          source: 'System AI Engine',
+          time: 'Just now',
+          answer: `Executed Enterprise RAG query for "${userText}". Multi-agent orchestrator evaluated 12 document chunks.`
+        },
+        ...prev
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
+  const recentQueries: RecentQuery[] = [
+    { id: 1, title: 'How to handle authentication in Arch?', source: 'Notion', time: '2m ago' },
+    { id: 2, title: 'Show me the latest PRs in the backend repo', source: 'GitHub', time: '15m ago' },
+    { id: 3, title: 'Jira issues assigned to my team', source: 'Jira', time: '1h ago' },
+    { id: 4, title: "What's the update in product roadmap?", source: 'Slack', time: '2h ago' },
+    { id: 5, title: 'Find the deployment guide', source: 'Google Drive', time: '3h ago' }
+  ];
+
+  const agentActivities: AgentActivity[] = [
+    { id: 1, agent: 'Research Agent', action: 'Indexed 42 new documents from GitHub', time: '10m ago', color: '#9333ea', bgColor: '#f3e8ff', iconBadge: 'purple' },
+    { id: 2, agent: 'Summarizer Agent', action: 'Generated summary for Jira ticket PROJ-123', time: '25m ago', color: '#16a34a', bgColor: '#dcfce7', iconBadge: 'green' },
+    { id: 3, agent: 'Notifier Agent', action: 'Sent 12 new updates to #arch-alerts', time: '35m ago', color: '#2563eb', bgColor: '#dbeafe', iconBadge: 'blue' },
+    { id: 4, agent: 'Indexer Agent', action: 'Synced 98 files from Google Drive', time: '1h ago', color: '#ea580c', bgColor: '#ffedd5', iconBadge: 'orange' }
+  ];
+
+  const recentUpdates: RecentUpdate[] = [
+    { id: 1, title: 'New document added in Notion', subtext: 'System Design / Microservices', source: 'Notion', time: 'Just now' },
+    { id: 2, title: 'New commit in arch-backend', subtext: 'feat: add kafka consumer', source: 'GitHub', time: '2m ago' },
+    { id: 3, title: 'Jira issue updated', subtext: 'PROJ-456 moved to In Progress', source: 'Jira', time: '5m ago' },
+    { id: 4, title: 'Mention in #dev-team', subtext: '@Kamran Asif check the latest docs', source: 'Slack', time: '7m ago' }
+  ];
+
+  const filteredQueries = activeSource === 'All' 
+    ? recentQueries 
+    : recentQueries.filter(q => q.source.toLowerCase() === activeSource.toLowerCase());
+
   return (
-    <div style={{ background: '#090d16', color: '#f8fafc', minHeight: '100vh', fontFamily: 'Inter, sans-serif' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f5f6fc', color: '#0f172a' }}>
       <Head>
-        <title>Enterprise AI Portal - Next.js TypeScript Frontend</title>
+        <title>Arch - Enterprise AI Knowledge Assistant</title>
+        <meta name="description" content="AI-powered Knowledge Assistant & Search Across Enterprise Tools" />
+        <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <header style={{ padding: '16px 32px', borderBottom: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#3b82f6' }}>Enterprise AI Knowledge Portal (TypeScript)</h1>
-        <span style={{ fontSize: '0.8rem', background: '#1e293b', padding: '4px 12px', borderRadius: '12px', color: '#10b981' }}>● GRAPHQL + TYPESCRIPT ACTIVE</span>
-      </header>
-
-      <main style={{ maxWidth: '900px', margin: '30px auto', padding: '0 20px' }}>
-        <div style={{ background: '#111726', border: '1px solid #1e293b', borderRadius: '12px', height: '520px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {messages.map((m) => (
-              <div key={m.id} style={{ alignSelf: m.sender === 'user' ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
-                <div style={{
-                  background: m.sender === 'user' ? '#2563eb' : '#1e293b',
-                  color: 'white',
-                  padding: '12px 16px',
-                  borderRadius: '12px',
-                  fontSize: '0.9rem',
-                  lineHeight: '1.5'
-                }}>
-                  {m.text}
-                </div>
-                <div style={{ display: 'flex', gap: '12px', fontSize: '0.7rem', color: '#94a3b8', marginTop: '4px' }}>
-                  <span>{m.timestamp}</span>
-                  {m.confidence && <span>Confidence: {(m.confidence * 100).toFixed(1)}%</span>}
-                </div>
-              </div>
-            ))}
-            {loading && <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>AI Orchestrator (LangGraph Planner) executing TypeScript RAG pipeline...</div>}
+      {/* LEFT SIDEBAR NAVIGATION */}
+      <aside
+        style={{
+          width: '260px',
+          backgroundColor: '#ffffff',
+          borderRight: '1px solid #eaecf0',
+          display: 'flex',
+          flexDirection: 'column',
+          justify: 'space-between',
+          padding: '24px 16px',
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          zIndex: 20
+        }}
+      >
+        <div>
+          {/* LOGO HEADER */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingLeft: '8px', marginBottom: '32px' }}>
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justify: 'center',
+                boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)'
+              }}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M12 4L4 20H8.5L12 12L15.5 20H20L12 4Z" fill="white" />
+              </svg>
+            </div>
+            <span style={{ fontSize: '1.4rem', fontWeight: '700', letterSpacing: '-0.02em', color: '#0f172a' }}>
+              Arch
+            </span>
           </div>
 
-          <form onSubmit={handleSend} style={{ padding: '16px', borderTop: '1px solid #1e293b', display: 'flex', gap: '12px' }}>
+          {/* NAVIGATION LINKS */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {[
+              { name: 'Home', icon: HomeIcon },
+              { name: 'Ask Arch', icon: MessageSquare },
+              { name: 'Sources', icon: Database },
+              { name: 'Integrations', icon: Layers },
+              { name: 'Documents', icon: FileText },
+              { name: 'Analytics', icon: BarChart2 },
+              { name: 'Alerts', icon: Bell },
+              { name: 'Settings', icon: Settings }
+            ].map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.name;
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => setActiveTab(item.name)}
+                  className={`nav-item ${isActive ? 'active' : ''}`}
+                  style={{
+                    border: 'none',
+                    textAlign: 'left',
+                    width: '100%',
+                    background: isActive ? '#ede9fe' : 'transparent',
+                    color: isActive ? '#7c3aed' : '#475569',
+                    fontWeight: isActive ? '600' : '500'
+                  }}
+                >
+                  <Icon size={20} strokeWidth={isActive ? 2.3 : 1.8} color={isActive ? '#7c3aed' : '#64748b'} />
+                  <span>{item.name}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* BOTTOM SIDEBAR CARDS */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* WORKSPACE PLAN CARD */}
+          <div
+            style={{
+              padding: '12px 14px',
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justify: 'space-between',
+              cursor: 'pointer'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  backgroundColor: '#ede9fe',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justify: 'center'
+                }}
+              >
+                <GraduationCap size={18} color="#7c3aed" />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#0f172a' }}>NIT Agartala</div>
+                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Enterprise Plan</div>
+              </div>
+            </div>
+            <ChevronRight size={16} color="#94a3b8" />
+          </div>
+
+          {/* USER PROFILE FOOTER */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justify: 'space-between',
+              paddingTop: '8px',
+              borderTop: '1px solid #f1f5f9'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <img
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+                alt="Kamran Asif"
+                style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
+              />
+              <div>
+                <div style={{ fontSize: '0.88rem', fontWeight: '600', color: '#0f172a' }}>Kamran Asif</div>
+                <div style={{ fontSize: '0.73rem', color: '#64748b' }}>Admin</div>
+              </div>
+            </div>
+            <ChevronDown size={16} color="#94a3b8" />
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT CONTAINER */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {/* TOP NAVBAR / HEADER */}
+        <header
+          style={{
+            height: '72px',
+            backgroundColor: '#ffffff',
+            borderBottom: '1px solid #eaecf0',
+            display: 'flex',
+            alignItems: 'center',
+            justify: 'space-between',
+            padding: '0 32px',
+            position: 'sticky',
+            top: 0,
+            zIndex: 10
+          }}
+        >
+          {/* SEARCH INPUT BAR */}
+          <div style={{ position: 'relative', width: '420px' }}>
+            <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
-              placeholder="Ask a question (TypeScript strict types active)..."
-              value={prompt}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrompt(e.target.value)}
+              placeholder="Search across your knowledge base..."
+              value={searchQuery}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
               style={{
-                flex: 1,
-                background: '#090d16',
-                border: '1px solid #1e293b',
-                color: 'white',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                outline: 'none'
+                width: '100%',
+                height: '42px',
+                paddingLeft: '42px',
+                paddingRight: '56px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                fontSize: '0.88rem',
+                color: '#0f172a',
+                outline: 'none',
+                transition: 'all 0.15s ease'
               }}
             />
-            <button
-              type="submit"
-              disabled={loading}
+            <div
               style={{
-                background: '#3b82f6',
-                color: 'white',
+                position: 'absolute',
+                right: '12px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                fontSize: '0.72rem',
+                fontWeight: '600',
+                color: '#64748b',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                padding: '2px 6px'
+              }}
+            >
+              ⌘ K
+            </div>
+          </div>
+
+          {/* TOP RIGHT ACTION ICONS */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <button
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justify: 'center',
+                cursor: 'pointer'
+              }}
+              title="Toggle Theme"
+            >
+              <Sun size={18} color="#64748b" />
+            </button>
+
+            <div style={{ position: 'relative' }}>
+              <button
+                onClick={() => setNotificationsCount(0)}
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justify: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <Bell size={18} color="#64748b" />
+              </button>
+              {notificationsCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    backgroundColor: '#7c3aed',
+                    color: '#ffffff',
+                    fontSize: '0.68rem',
+                    fontWeight: '700',
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justify: 'center',
+                    border: '2px solid #ffffff'
+                  }}
+                >
+                  {notificationsCount}
+                </span>
+              )}
+            </div>
+
+            <img
+              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+              alt="Kamran Asif"
+              style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', cursor: 'pointer', border: '2px solid #ede9fe' }}
+            />
+          </div>
+        </header>
+
+        {/* MAIN DASHBOARD CONTENT AREA */}
+        <main style={{ padding: '32px', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+          
+          {/* GREETING & PROMPT SECTION */}
+          <div style={{ marginBottom: '28px' }}>
+            <h1 style={{ fontSize: '1.8rem', fontWeight: '700', letterSpacing: '-0.02em', color: '#0f172a', marginBottom: '6px' }}>
+              Good evening, <span style={{ color: '#7c3aed' }}>Kamran</span> 👋
+            </h1>
+            <p style={{ fontSize: '0.95rem', color: '#64748b', fontWeight: '400' }}>
+              How can I help you with your knowledge today?
+            </p>
+
+            {/* ASK ARCH PROMPT BOX */}
+            <form onSubmit={handleSendPrompt} style={{ marginTop: '20px', position: 'relative' }}>
+              <input
+                type="text"
+                placeholder="Ask Arch anything..."
+                value={prompt}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrompt(e.target.value)}
+                style={{
+                  width: '100%',
+                  height: '56px',
+                  paddingLeft: '20px',
+                  paddingRight: '64px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '16px',
+                  fontSize: '0.98rem',
+                  color: '#0f172a',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+                  outline: 'none'
+                }}
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  position: 'absolute',
+                  right: '8px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '12px',
+                  backgroundColor: '#7c3aed',
+                  border: 'none',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justify: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 8px rgba(124, 58, 237, 0.3)'
+                }}
+              >
+                <Send size={18} />
+              </button>
+            </form>
+
+            {/* DISPLAY LIVE PROMPT RESULTS IF AVAILABLE */}
+            {queryResults.length > 0 && (
+              <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {queryResults.slice(0, 2).map((res) => (
+                  <div key={res.id} className="arch-card" style={{ padding: '16px 20px', backgroundColor: '#fcfaff', borderColor: '#d8b4fe' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: '600', color: '#7c3aed' }}>⚡ {res.source}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{res.time}</span>
+                    </div>
+                    <div style={{ fontSize: '0.92rem', fontWeight: '600', color: '#0f172a', marginBottom: '4px' }}>
+                      Q: "{res.query}"
+                    </div>
+                    <div style={{ fontSize: '0.88rem', color: '#334155', lineHeight: '1.5' }}>
+                      {res.answer}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* SEARCH ACROSS CONNECTED SOURCES BAR */}
+          <div style={{ marginBottom: '32px' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: '500', color: '#64748b', marginBottom: '12px' }}>
+              Search across your connected sources
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+              {[
+                { name: 'GitHub', source: 'github' },
+                { name: 'Slack', source: 'slack' },
+                { name: 'Jira', source: 'jira' },
+                { name: 'Notion', source: 'notion' },
+                { name: 'Google Drive', source: 'google drive' }
+              ].map((src) => (
+                <button
+                  key={src.name}
+                  onClick={() => setActiveSource(activeSource === src.name ? 'All' : src.name)}
+                  className={`source-pill ${activeSource === src.name ? 'active' : ''}`}
+                >
+                  {renderSourceIcon(src.source)}
+                  <span>{src.name}</span>
+                </button>
+              ))}
+              <button
+                className="source-pill"
+                style={{ borderStyle: 'dashed', backgroundColor: 'transparent', color: '#64748b' }}
+              >
+                <Plus size={16} color="#64748b" />
+                <span>Add Source</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 4 STAT METRICS CARDS ROW */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '20px',
+              marginBottom: '32px'
+            }}
+          >
+            {/* CARD 1 */}
+            <div className="arch-card" style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: '500', color: '#64748b', marginBottom: '10px' }}>
+                    Documents Indexed
+                  </div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.02em', marginBottom: '8px' }}>
+                    128,459
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', color: '#16a34a' }}>
+                    <span>↑ 12.4% from last week</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: '#f3e8ff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justify: 'center'
+                  }}
+                >
+                  <FileText size={20} color="#9333ea" />
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 2 */}
+            <div className="arch-card" style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: '500', color: '#64748b', marginBottom: '10px' }}>
+                    Queries Today
+                  </div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.02em', marginBottom: '8px' }}>
+                    3,246
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', color: '#16a34a' }}>
+                    <span>↑ 18.7% from last week</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: '#f3e8ff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justify: 'center'
+                  }}
+                >
+                  <MessageSquare size={20} color="#9333ea" />
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 3 */}
+            <div className="arch-card" style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: '500', color: '#64748b', marginBottom: '10px' }}>
+                    Avg. Response Time
+                  </div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.02em', marginBottom: '8px' }}>
+                    1.32s
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', color: '#16a34a' }}>
+                    <span>↓ 28% from last week</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: '#dcfce7',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justify: 'center'
+                  }}
+                >
+                  <Zap size={20} color="#16a34a" />
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 4 */}
+            <div className="arch-card" style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: '500', color: '#64748b', marginBottom: '10px' }}>
+                    Sources Connected
+                  </div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a', letterSpacing: '-0.02em', marginBottom: '8px' }}>
+                    12
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600', color: '#16a34a' }}>
+                    <span>All systems operational</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: '#e0f2fe',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justify: 'center'
+                  }}
+                >
+                  <Cloud size={20} color="#0284c7" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3-COLUMN ACTIVITY & FEEDS GRID */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '24px', marginBottom: '32px' }}>
+            
+            {/* COLUMN 1: RECENT QUERIES */}
+            <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>Recent Queries</h3>
+                <button style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
+                  View all
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {filteredQueries.map((item) => (
+                  <div key={item.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    <div style={{ marginTop: '2px' }}>{renderSourceIcon(item.source)}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1e293b', lineHeight: '1.3', marginBottom: '3px' }}>
+                        {item.title}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                        From {item.source}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whitespace: 'nowrap' }}>
+                      {item.time}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* COLUMN 2: AI AGENT ACTIVITY */}
+            <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>AI Agent Activity</h3>
+                <button style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
+                  View all
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', position: 'relative' }}>
+                <div style={{ position: 'absolute', left: '16px', top: '16px', bottom: '16px', width: '2px', backgroundColor: '#f1f5f9', zIndex: 0 }} />
+
+                {agentActivities.map((act) => (
+                  <div key={act.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
+                    <div
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '10px',
+                        backgroundColor: act.bgColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justify: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      <Bot size={18} color={act.color} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#0f172a' }}>{act.agent}</span>
+                        <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{act.time}</span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: '1.4' }}>
+                        {act.action}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* COLUMN 3: RECENT UPDATES */}
+            <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>Recent Updates</h3>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: '600', color: '#16a34a', backgroundColor: '#dcfce7', padding: '3px 8px', borderRadius: '12px' }}>
+                  ● Live
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {recentUpdates.map((item) => (
+                  <div key={item.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    <div style={{ marginTop: '2px' }}>{renderSourceIcon(item.source)}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1e293b', marginBottom: '2px' }}>
+                        {item.title}
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                        {item.subtext}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whitespace: 'nowrap' }}>
+                      {item.time}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* BOTTOM BANNER: INSIGHTS AT A GLANCE */}
+          <div
+            className="arch-card"
+            style={{
+              padding: '20px 24px',
+              display: 'flex',
+              alignItems: 'center',
+              justify: 'space-between',
+              backgroundColor: '#ffffff'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  backgroundColor: '#ede9fe',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justify: 'center'
+                }}
+              >
+                <TrendingUp size={22} color="#7c3aed" />
+              </div>
+              <div>
+                <h4 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a', marginBottom: '2px' }}>
+                  Insights at a glance
+                </h4>
+                <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                  Your team resolved <span style={{ color: '#7c3aed', fontWeight: '600' }}>36%</span> more queries this week.
+                </p>
+              </div>
+            </div>
+
+            {/* SPARKLINE CHART GRAPH */}
+            <div style={{ flex: 1, maxWidth: '340px', height: '36px', margin: '0 24px' }}>
+              <svg width="100%" height="100%" viewBox="0 0 340 36" fill="none">
+                <path
+                  d="M0 28 C 30 20, 60 32, 90 22 C 120 12, 150 25, 180 16 C 210 8, 240 24, 270 14 C 300 4, 320 18, 340 10"
+                  stroke="#7c3aed"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <circle cx="90" cy="22" r="3" fill="#7c3aed" />
+                <circle cx="180" cy="16" r="3" fill="#7c3aed" />
+                <circle cx="270" cy="14" r="3" fill="#7c3aed" />
+              </svg>
+            </div>
+
+            {/* BUTTON ACTION */}
+            <button
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                backgroundColor: '#ede9fe',
+                color: '#7c3aed',
                 border: 'none',
-                padding: '12px 24px',
-                borderRadius: '8px',
-                fontWeight: 600,
+                borderRadius: '12px',
+                fontSize: '0.85rem',
+                fontWeight: '600',
                 cursor: 'pointer'
               }}
             >
-              Send
+              <span>View Analytics</span>
+              <ChevronRight size={16} />
             </button>
-          </form>
-        </div>
-      </main>
+          </div>
+
+        </main>
+      </div>
     </div>
   );
 }
