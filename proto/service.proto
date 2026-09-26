@@ -105,3 +105,34 @@ message IngestResponse {
   string job_id = 1;
   string status = 2;
 }
+
+// 5. User & Workspace Directory Service
+service UserService {
+  rpc GetUserProfile (UserProfileRequest) returns (UserProfileResponse);
+  rpc CheckWorkspaceMembership (WorkspaceMembershipRequest) returns (WorkspaceMembershipResponse);
+}
+
+message UserProfileRequest {
+  string user_id = 1;
+  string tenant_id = 2;
+}
+
+message UserProfileResponse {
+  bool found = 1;
+  string user_id = 2;
+  string email = 3;
+  string full_name = 4;
+  string role = 5;
+  string organization_id = 6;
+  repeated string workspace_ids = 7;
+}
+
+message WorkspaceMembershipRequest {
+  string user_id = 1;
+  string workspace_id = 2;
+}
+
+message WorkspaceMembershipResponse {
+  bool is_member = 1;
+  string role = 2;
+}
