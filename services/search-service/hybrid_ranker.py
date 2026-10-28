@@ -19,6 +19,8 @@ def reciprocal_rank_fusion(
     rrf_k: int = 60,
     dense_weight: float = 1.0,
     sparse_weight: float = 1.0,
+    diversify_mmr: bool = False,
+    mmr_lambda: float = 0.72,
 ) -> List[RankedCandidate]:
     """
     Merge dense vector search candidates (Qdrant HNSW) and sparse lexical candidates
@@ -64,7 +66,9 @@ def reciprocal_rank_fusion(
         fused_scores.keys(),
         key=lambda cid: (fused_scores[cid], exemplars[cid].score, cid),
         reverse=True,
-    )[:top_k]
+    )
+    if not diversify_mmr:
+        ranked_ids = ranked_ids[:top_k]
 
     results: List[RankedCandidate] = []
     for cid in ranked_ids:
@@ -81,4 +85,8 @@ def reciprocal_rank_fusion(
                 source_modality=modality,
             )
         )
+    if diversify_mmr:
+        from mmr import maximal_marginal_relevance
+
+        return maximal_marginal_relevance(results, top_k=top_k, lambda_mult=mmr_lambda)
     return results
