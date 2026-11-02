@@ -13,11 +13,13 @@ except ImportError:  # pragma: no cover
     grpc = None
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+CURRENT_DIR = Path(__file__).resolve().parent
 SEARCH_DIR = ROOT_DIR / "services" / "search-service"
-for p in (str(ROOT_DIR), str(SEARCH_DIR)):
+for p in (str(CURRENT_DIR), str(ROOT_DIR), str(SEARCH_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from guardrails import detect_prompt_injection, verify_citation_grounding  # noqa: E402
 from hybrid_ranker import RankedCandidate, reciprocal_rank_fusion  # noqa: E402
 
 try:
@@ -278,6 +280,24 @@ def execute_rag_query(
     dense_fn: Optional[DenseRetrieverFn] = None,
     sparse_fn: Optional[SparseRetrieverFn] = None,
 ) -> RAGState:
+    flagged, reason = detect_prompt_injection(question)
+    if flagged:
+        return {
+            "session_id": session_id,
+            "user_id": user_id,
+            "question": question,
+            "rewritten_query": "",
+            "workspace_id": workspace_id,
+            "attempt": 0,
+            "dense_candidates": [],
+            "sparse_candidates": [],
+            "reasoning_chain": [f"Guardrail halted execution: {reason}"],
+            "reranked_chunks": [],
+            "citations": [],
+            "final_response": "Request blocked by enterprise safety guardrails.",
+            "confidence_score": 0.0,
+        }
+
     initial_state: RAGState = {
         "session_id": session_id,
         "user_id": user_id,
