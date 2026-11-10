@@ -3,9 +3,17 @@ import hmac
 import json
 import logging
 import os
+from pathlib import Path
+import sys
 import time
 import uuid
 from typing import Optional, Tuple
+
+WEBHOOKS_DIR = Path(__file__).resolve().parent
+if str(WEBHOOKS_DIR) not in sys.path:
+    sys.path.insert(0, str(WEBHOOKS_DIR))
+
+from dedup_cache import DeliveryDedupCache  # noqa: E402
 
 try:
     from flask import Flask, jsonify, request
@@ -24,6 +32,7 @@ logger = logging.getLogger("WebhookListener")
 SUPPORTED_SOURCES = {"github", "slack", "jira", "notion", "gdrive"}
 KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 KAFKA_RAW_TOPIC = os.environ.get("KAFKA_WEBHOOK_TOPIC", "webhook.events.raw")
+DEDUP_CACHE = DeliveryDedupCache(max_entries=10000)
 
 producer = None
 if KafkaProducer is not None and os.environ.get("DISABLE_KAFKA_ON_IMPORT") != "1":
@@ -112,6 +121,19 @@ def _register_routes(flask_app):
             or payload.get("event_id")
             or f"evt_{uuid.uuid4().hex}"
         )
+
+        is_first_delivery = DEDUP_CACHE.check_and_record(normalized_source, delivery_id, int(time.time()))
+        if not is_first_delivery:
+            return (
+                jsonify(
+                    {
+                        "status": "DUPLICATE_IGNORED",
+                        "source": normalized_source,
+                        "event_id": delivery_id,
+                    }
+                ),
+                200,
+            )
 
         event_data = {
             "event_id": delivery_id,
