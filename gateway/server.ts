@@ -11,6 +11,7 @@ import path from 'path';
 interface GatewayContext {
   token: string;
   userId: string;
+  requestId: string;
 }
 
 interface UserType {
@@ -112,6 +113,19 @@ const typeDefs = `#graphql
   }
 `;
 
+const GRPC_DEADLINE_MS = Number(process.env.GRPC_DEADLINE_MS || 4000);
+
+function buildGrpcCallOptions(requestId: string): { metadata: grpc.Metadata; deadline: Date } {
+  const metadata = new grpc.Metadata();
+  if (requestId) {
+    metadata.set('x-request-id', requestId);
+  }
+  return {
+    metadata,
+    deadline: new Date(Date.now() + GRPC_DEADLINE_MS),
+  };
+}
+
 // Typed Resolvers
 const resolvers = {
   Query: {
@@ -137,21 +151,31 @@ const resolvers = {
       });
     },
 
-    hybridSearch: async (_: any, { query, workspaceId, topK = 5 }: { query: string; workspaceId: string; topK?: number }): Promise<SearchResponseResult> => {
+    hybridSearch: async (
+      _: any,
+      { query, workspaceId, topK = 5 }: { query: string; workspaceId: string; topK?: number },
+      context: GatewayContext
+    ): Promise<SearchResponseResult> => {
       return new Promise((resolve, reject) => {
-        searchClient.HybridSearch({ query, workspace_id: workspaceId, top_k: topK }, (err: any, response: any) => {
-          if (err) return reject(err);
-          resolve({
-            matches: response.matches.map((m: any) => ({
-              chunkId: m.chunk_id,
-              score: m.score,
-              textSnippet: m.text_snippet,
-              documentTitle: m.document_title,
-              sourceUrl: m.source_url
-            })),
-            latencyMs: response.latency_ms
-          });
-        });
+        const opts = buildGrpcCallOptions(context.requestId);
+        searchClient.HybridSearch(
+          { query, workspace_id: workspaceId, top_k: topK },
+          opts.metadata,
+          { deadline: opts.deadline },
+          (err: any, response: any) => {
+            if (err) return reject(err);
+            resolve({
+              matches: response.matches.map((m: any) => ({
+                chunkId: m.chunk_id,
+                score: m.score,
+                textSnippet: m.text_snippet,
+                documentTitle: m.document_title,
+                sourceUrl: m.source_url
+              })),
+              latencyMs: response.latency_ms
+            });
+          }
+        );
       });
     }
   },
@@ -204,6 +228,10 @@ async function startGateway(): Promise<void> {
 
   await server.start();
 
+  app.get('/healthz', (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok', service: 'graphql-gateway' });
+  });
+
   app.use(
     '/graphql',
     cors<cors.CorsRequest>(),
@@ -211,7 +239,8 @@ async function startGateway(): Promise<void> {
     expressMiddleware(server, {
       context: async ({ req }: { req: Request }): Promise<GatewayContext> => ({
         token: req.headers.authorization ? req.headers.authorization.replace('Bearer ', '') : '',
-        userId: (req.headers['x-user-id'] as string) || 'anonymous'
+        userId: (req.headers['x-user-id'] as string) || 'anonymous',
+        requestId: (req.headers['x-request-id'] as string) || `req_${Date.now()}`
       }),
     }),
   );
