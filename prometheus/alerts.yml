@@ -1,0 +1,19 @@
+groups:
+  - name: arch_rag_slo_alerts
+    rules:
+      - alert: HighRagP99QueryLatency
+        expr: arch_rag_query_latency_ms{quantile="0.99"} > 450
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAG p99 query latency exceeded 450ms SLO"
+          description: "Sliding-window p99 query latency is {{ $value }}ms over the last 3 minutes."
+
+      - alert: LowHybridSearchCacheHitRatio
+        expr: arch_rag_cache_hit_ratio < 0.35 and arch_rag_events_total > 100
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "Redis hybrid search cache hit ratio dropped below 35%"
