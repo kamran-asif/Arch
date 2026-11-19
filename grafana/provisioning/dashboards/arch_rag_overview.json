@@ -1,0 +1,45 @@
+{
+  "title": "Arch — Enterprise RAG & Hybrid Search Overview",
+  "uid": "arch-rag-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "RAG Query Latency Quantiles (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "arch_rag_query_latency_ms",
+          "legendFormat": "q={{quantile}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Redis Hybrid Search Cache Hit Ratio",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "arch_rag_cache_hit_ratio",
+          "legendFormat": "hit_ratio"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "LLM Token Consumption by Tenant",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "expr": "arch_rag_tokens_total",
+          "legendFormat": "{{tenant_id}}"
+        }
+      ]
+    }
+  ]
+}
