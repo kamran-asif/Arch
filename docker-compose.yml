@@ -49,6 +49,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: enterprise-postgres
+    restart: unless-stopped
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
@@ -57,14 +58,26 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql
+      - ./db/migrations/002_webhook_idempotency_and_indexes.sql:/docker-entrypoint-initdb.d/002_indexes.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d enterprise_rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # 5. Redis Cache
   redis:
     image: redis:7.2-alpine
     container_name: enterprise-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # 6. Zookeeper for Kafka
   zookeeper:
@@ -97,6 +110,7 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml
 
   # 9. Grafana Observability Dashboard
   grafana:
