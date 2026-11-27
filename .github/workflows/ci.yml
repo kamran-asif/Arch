@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Python RAG & Node Auth Tests
+    name: Python RAG, Node Microservices & RRF Benchmark
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -30,10 +30,17 @@ jobs:
       - name: Run Python unit & integration tests
         run: pytest -v
 
+      - name: Run Hybrid RRF accuracy & latency smoke benchmark
+        run: python benchmarks/bench_hybrid_rrf.py --smoke
+
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: Run Auth Service JWT & RBAC tests
-        run: node tests/test_auth_jwt.js
+      - name: Run Node microservice unit tests (Auth, User, Notification, Chat)
+        run: |
+          node tests/test_auth_jwt.js
+          node tests/test_user_service.js
+          node tests/test_notification_service.js
+          node tests/test_rate_limiter.js
