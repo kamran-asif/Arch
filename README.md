@@ -324,13 +324,13 @@ Compile the gRPC Protobuf contracts and run the Python & Node.js test suites loc
 
 ```bash
 cp .env.example .env
-python scripts/compile_protos.py
-pytest -v
-node tests/test_auth_jwt.js
+make protos
+make test
+make bench
 ```
 
-Covered test scenarios:
+Covered test & benchmark scenarios:
 - **Semantic Sliding-Window Chunking** (`tests/test_chunking.py`): Paragraph-boundary preservation, configurable token overlap, oversized block splitting, and normalized embedding generation.
-- **Reciprocal Rank Fusion & Redis Caching** (`tests/test_hybrid_ranker.py`): Calibrated dense Qdrant + sparse Postgres `ts_rank_cd` score fusion (`1 / (60 + rank)`), cross-modality boosting, deduplication, and cache hit behavior.
-- **Cyclic LangGraph State Machine** (`tests/test_orchestrator_graph.py`): Parallel `Annotated` list reducers across Retriever/Search/Reasoning branches and low-confidence query rewrite loops.
-- **Webhook & JWT Security** (`tests/test_webhooks.py`, `tests/test_auth_jwt.js`): GitHub/Slack HMAC-SHA256 signature verification, replay-window timestamp checks, HS256 JWT validation, and RBAC workspace permissions.
+- **Reciprocal Rank Fusion, MMR Diversity & Redis Caching** (`tests/test_hybrid_ranker.py`, `tests/test_mmr.py`, `benchmarks/bench_hybrid_rrf.py`): Calibrated dense Qdrant + sparse Postgres `ts_rank_cd` score fusion (`1 / (60 + rank)`), Maximal Marginal Relevance Jaccard redundancy filtering, and cache hit behavior.
+- **Cyclic LangGraph & Safety Guardrails** (`tests/test_orchestrator_graph.py`, `tests/test_guardrails.py`): Parallel `Annotated` list reducers, low-confidence query rewrite loops, prompt-injection blocking, and inline citation grounding checks.
+- **Microservice Security, Rate Limiting & Telemetry** (`tests/test_webhooks.py`, `tests/test_webhook_dedup.py`, `tests/test_document_service.py`, `tests/test_analytics.py`, `tests/test_auth_jwt.js`, `tests/test_user_service.js`, `tests/test_notification_service.js`, `tests/test_rate_limiter.js`): HMAC-SHA256 verification, path-traversal upload sanitization, HS256 JWT RBAC, multi-tenant isolation, idempotency & DLQ handling, token-bucket rate limiting, and `p50/p95/p99` Prometheus `/metrics` exposition.
