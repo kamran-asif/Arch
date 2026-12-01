@@ -1,6 +1,24 @@
 # 🧠 Knowledge Fabric AI (Arch) — Enterprise AI & RAG Platform
 
-[![CI](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml/badge.svg)](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml)
+[![CI/CD Pipeline](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml/badge.svg)](https://github.com/kamran-asif/Arch/actions/workflows/ci.yml)
+![Next.js](https://img.shields.io/badge/Next.js_14-000000?style=flat&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_18-20232A?style=flat&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript_5-3178C6?style=flat&logo=typescript&logoColor=white)
+![GraphQL](https://img.shields.io/badge/Apollo_GraphQL-E10098?style=flat&logo=graphql&logoColor=white)
+![gRPC](https://img.shields.io/badge/gRPC_&_Protobuf-244C5A?style=flat&logo=google&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.11-3776AB?style=flat&logo=python&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js_20-339933?style=flat&logo=nodedotjs&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph_&_LangChain-1C3C3C?style=flat&logo=langchain&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=flat&logo=openai&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant_Vector_DB-DC244C?style=flat&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis_7-DC382D?style=flat&logo=redis&logoColor=white)
+![Apache Kafka](https://img.shields.io/badge/Apache_Kafka-231F20?style=flat&logo=apachekafka&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS_Lambda_&_S3-232F3E?style=flat&logo=amazonwebservices&logoColor=FF9900)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions_CI/CD-2088FF?style=flat&logo=githubactions&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
 
 > **Event-driven, multi-agent AI knowledge platform connecting GitHub, Slack, Jira, Notion, and Google Drive with Reciprocal Rank Fusion (RRF) hybrid vector search, LangGraph cyclic orchestration, and gRPC microservices.**
 
@@ -8,6 +26,7 @@
 
 ## 📌 Table of Contents
 - [Executive Overview](#-executive-overview)
+- [Tech Stack](#-tech-stack)
 - [System Architecture](#-system-architecture)
 - [Entity Relationship Diagram (ERD)](#-entity-relationship-diagram-erd)
 - [Sequence Diagrams](#-sequence-diagrams)
@@ -31,6 +50,20 @@
 - **Multi-Agent RAG Planner**: Powered by **LangGraph**, executing cyclic state graphs across Retriever, Search, and Reasoning agents.
 - **Event-Driven Pipeline**: Ingests real-time document pushes from **GitHub, Slack, Jira, Notion, and Google Drive** via **Apache Kafka** and **AWS Lambda**.
 - **High-Performance IPC**: Microservices communicate over **gRPC (HTTP/2 + Protobuf)** with an **Apollo Server GraphQL Gateway** entry point.
+
+---
+
+## 🧰 Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend & Visualizer** | Next.js 14, React 18, TypeScript 5, Lucide Icons, Interactive HTML5/SVG Flow Simulator |
+| **API Gateway & IPC** | Apollo Server 4 (GraphQL), Express, gRPC (`@grpc/grpc-js` / `grpcio`), Protocol Buffers (`proto3`), Socket.IO |
+| **AI & Hybrid RAG Engine** | LangGraph (Cyclic Multi-Agent State Machine), LangChain, OpenAI Embeddings (`text-embedding-3-small`), Reciprocal Rank Fusion (RRF), Maximal Marginal Relevance (MMR), Prompt-Injection Guardrails |
+| **Microservices Runtime** | Python 3.11 (`ai-orchestrator`, `search-service`, `document-service`, `analytics-service`, `webhooks`, `lambda`) & Node.js 20 (`auth-service`, `user-service`, `chat-service`, `notification-service`) |
+| **Event Streaming & Serverless** | Apache Kafka, Zookeeper, AWS Lambda (Semantic Sliding-Window Chunking & Embedding Worker) |
+| **Data Stores & Caching** | Qdrant (1536-dim HNSW Cosine Vector DB), PostgreSQL 16 (`tsvector` GIN Full-Text Search & Multi-Tenant Metadata), Redis 7 (Query Cache), AWS S3 (Raw Artifact Storage) |
+| **DevOps, CI/CD & Observability** | Docker & Docker Compose, GitHub Actions CI/CD, Prometheus (Metrics & Alert Rules), Grafana (Provisioned Dashboards), Pytest |
 
 ---
 
