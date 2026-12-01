@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -7,8 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    name: Python RAG, Node Microservices & RRF Benchmark
+  python-rag-and-grpc:
+    name: Python RAG, LangGraph & gRPC
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -19,19 +19,34 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Python test dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest flask requests grpcio grpcio-tools langgraph
+          pip install pytest flask requests grpcio grpcio-tools langgraph PyYAML
 
       - name: Compile gRPC Protobuf contracts
         run: python scripts/compile_protos.py
 
-      - name: Run Python unit & integration tests
+      - name: Run Python unit & integration test suites
         run: pytest -v
 
       - name: Run Hybrid RRF accuracy & latency smoke benchmark
         run: python benchmarks/bench_hybrid_rrf.py --smoke
+
+      - name: Validate Prometheus & Grafana YAML/JSON manifests
+        run: >-
+          python -c "import json, yaml;
+          [yaml.safe_load(open(p)) for p in ('prometheus/prometheus.yml', 'prometheus/alerts.yml', 'grafana/provisioning/datasources/prometheus.yml', 'grafana/provisioning/dashboards/dashboard.yml')];
+          dash = json.load(open('grafana/provisioning/dashboards/arch_rag_overview.json'));
+          assert len(dash['panels']) >= 3;
+          print('Observability manifests valid.')"
+
+  node-and-typescript:
+    name: Node.js Microservices & TypeScript Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -44,3 +59,28 @@ jobs:
           node tests/test_user_service.js
           node tests/test_notification_service.js
           node tests/test_rate_limiter.js
+
+      - name: Build Apollo GraphQL Gateway (TypeScript)
+        working-directory: gateway
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Type-check Next.js 14 Frontend (TypeScript)
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run type-check
+
+  infra-and-schema:
+    name: Docker Compose & PostgreSQL Schema Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose stack specification
+        run: docker compose config -q
+
+      - name: Verify PostgreSQL DDL migrations
+        run: python3 -c "s1=open('db/schema.sql').read(); s2=open('db/migrations/002_webhook_idempotency_and_indexes.sql').read(); assert 'CREATE TABLE' in s1 and 'webhook_deliveries' in s2; print('PostgreSQL DDL verified.')"
