@@ -9,3 +9,5 @@ proto/*_pb2_grpc.py
 .env
 .env.local
 .DS_Store
+
+*.tsbuildinfo

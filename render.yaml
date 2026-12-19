@@ -1,0 +1,58 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repo.
+services:
+  # 1. LangGraph AI Orchestrator (gRPC, private network only)
+  #    Private services require a paid plan (Starter or higher).
+  - type: pserv
+    name: arch-ai-orchestrator
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./services/ai-orchestrator/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: ORCHESTRATOR_GRPC_PORT
+        value: "50053"
+      - key: RAG_MIN_CONFIDENCE
+        value: "0.012"
+      - key: RAG_MAX_ATTEMPTS
+        value: "2"
+      - key: OPENAI_API_KEY
+        sync: false
+
+  # 2. Apollo GraphQL Gateway (public)
+  - type: web
+    name: arch-gateway
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_GRPC_HOST
+        fromService:
+          type: pserv
+          name: arch-ai-orchestrator
+          property: hostport
+      - key: GRPC_DEADLINE_MS
+        value: "8000"
+
+  # 3. Next.js Frontend (public)
+  - type: web
+    name: arch-frontend
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Public URL of the gateway (inlined at build time). Update if Render
+      # assigns a different subdomain, then redeploy the frontend.
+      - key: NEXT_PUBLIC_GATEWAY_URL
+        value: https://arch-gateway.onrender.com

@@ -120,7 +120,8 @@ export default function Home(): JSX.Element {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
+      const gatewayUrl = process.env.NEXT_PUBLIC_GATEWAY_URL || 'http://localhost:4000';
+      const response = await fetch(`${gatewayUrl.replace(/\/$/, '')}/graphql`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -213,7 +214,7 @@ export default function Home(): JSX.Element {
           borderRight: '1px solid #eaecf0',
           display: 'flex',
           flexDirection: 'column',
-          justify: 'space-between',
+          justifyContent: 'space-between',
           padding: '24px 16px',
           position: 'sticky',
           top: 0,
@@ -232,7 +233,7 @@ export default function Home(): JSX.Element {
                 background: 'linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)',
                 display: 'flex',
                 alignItems: 'center',
-                justify: 'center',
+                justifyContent: 'center',
                 boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)'
               }}
             >
@@ -292,7 +293,7 @@ export default function Home(): JSX.Element {
               borderRadius: '14px',
               display: 'flex',
               alignItems: 'center',
-              justify: 'space-between',
+              justifyContent: 'space-between',
               cursor: 'pointer'
             }}
           >
@@ -305,7 +306,7 @@ export default function Home(): JSX.Element {
                   backgroundColor: '#ede9fe',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'center'
+                  justifyContent: 'center'
                 }}
               >
                 <GraduationCap size={18} color="#7c3aed" />
@@ -323,7 +324,7 @@ export default function Home(): JSX.Element {
             style={{
               display: 'flex',
               alignItems: 'center',
-              justify: 'space-between',
+              justifyContent: 'space-between',
               paddingTop: '8px',
               borderTop: '1px solid #f1f5f9'
             }}
@@ -354,7 +355,7 @@ export default function Home(): JSX.Element {
             borderBottom: '1px solid #eaecf0',
             display: 'flex',
             alignItems: 'center',
-            justify: 'space-between',
+            justifyContent: 'space-between',
             padding: '0 32px',
             position: 'sticky',
             top: 0,
@@ -413,7 +414,7 @@ export default function Home(): JSX.Element {
                 backgroundColor: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
-                justify: 'center',
+                justifyContent: 'center',
                 cursor: 'pointer'
               }}
               title="Toggle Theme"
@@ -432,7 +433,7 @@ export default function Home(): JSX.Element {
                   backgroundColor: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'center',
+                  justifyContent: 'center',
                   cursor: 'pointer'
                 }}
               >
@@ -453,7 +454,7 @@ export default function Home(): JSX.Element {
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
-                    justify: 'center',
+                    justifyContent: 'center',
                     border: '2px solid #ffffff'
                   }}
                 >
@@ -519,7 +520,7 @@ export default function Home(): JSX.Element {
                   color: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'center',
+                  justifyContent: 'center',
                   cursor: 'pointer',
                   boxShadow: '0 2px 8px rgba(124, 58, 237, 0.3)'
                 }}
@@ -612,7 +613,7 @@ export default function Home(): JSX.Element {
                     backgroundColor: '#f3e8ff',
                     display: 'flex',
                     alignItems: 'center',
-                    justify: 'center'
+                    justifyContent: 'center'
                   }}
                 >
                   <FileText size={20} color="#9333ea" />
@@ -642,7 +643,7 @@ export default function Home(): JSX.Element {
                     backgroundColor: '#f3e8ff',
                     display: 'flex',
                     alignItems: 'center',
-                    justify: 'center'
+                    justifyContent: 'center'
                   }}
                 >
                   <MessageSquare size={20} color="#9333ea" />
@@ -672,7 +673,7 @@ export default function Home(): JSX.Element {
                     backgroundColor: '#dcfce7',
                     display: 'flex',
                     alignItems: 'center',
-                    justify: 'center'
+                    justifyContent: 'center'
                   }}
                 >
                   <Zap size={20} color="#16a34a" />
@@ -702,7 +703,7 @@ export default function Home(): JSX.Element {
                     backgroundColor: '#e0f2fe',
                     display: 'flex',
                     alignItems: 'center',
-                    justify: 'center'
+                    justifyContent: 'center'
                   }}
                 >
                   <Cloud size={20} color="#0284c7" />
@@ -735,7 +736,7 @@ export default function Home(): JSX.Element {
                         From {item.source}
                       </div>
                     </div>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whitespace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
                       {item.time}
                     </span>
                   </div>
@@ -765,7 +766,7 @@ export default function Home(): JSX.Element {
                         backgroundColor: act.bgColor,
                         display: 'flex',
                         alignItems: 'center',
-                        justify: 'center',
+                        justifyContent: 'center',
                         flexShrink: 0
                       }}
                     >
@@ -806,7 +807,7 @@ export default function Home(): JSX.Element {
                         {item.subtext}
                       </div>
                     </div>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whitespace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
                       {item.time}
                     </span>
                   </div>
@@ -822,7 +823,7 @@ export default function Home(): JSX.Element {
               padding: '20px 24px',
               display: 'flex',
               alignItems: 'center',
-              justify: 'space-between',
+              justifyContent: 'space-between',
               backgroundColor: '#ffffff'
             }}
           >
@@ -835,7 +836,7 @@ export default function Home(): JSX.Element {
                   backgroundColor: '#ede9fe',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'center'
+                  justifyContent: 'center'
                 }}
               >
                 <TrendingUp size={22} color="#7c3aed" />

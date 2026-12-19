@@ -4,8 +4,8 @@ services:
   # 1. API Gateway
   graphql-gateway:
     build:
-      context: ./gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: gateway/Dockerfile
     ports:
       - "4000:4000"
     environment:
