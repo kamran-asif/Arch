@@ -228,8 +228,8 @@ async function startGateway(): Promise<void> {
 
   await server.start();
 
-  app.get('/healthz', (_req: Request, res: Response) => {
-    res.status(200).json({ status: 'ok', service: 'graphql-gateway' });
+  app.get(['/', '/health', '/healthz'], (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok', service: 'arch-gateway', graphql: '/graphql' });
   });
 
   app.use(
