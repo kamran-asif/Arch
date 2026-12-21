@@ -1,18 +1,27 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
 # Deploy: Render Dashboard -> New -> Blueprint -> select this repo.
+# All services use the free plan (no private services, workers, crons, or disks).
 services:
-  # 1. LangGraph AI Orchestrator (gRPC, private network only)
-  #    Private services require a paid plan (Starter or higher).
-  - type: pserv
-    name: arch-ai-orchestrator
+  # 1. Apollo GraphQL Gateway + LangGraph AI Orchestrator (one container)
+  #    The orchestrator runs on localhost:50053 inside the same container,
+  #    because free instances cannot receive private-network traffic.
+  - type: web
+    name: arch-gateway
     runtime: docker
-    plan: starter
+    plan: free
     region: oregon
-    dockerfilePath: ./services/ai-orchestrator/Dockerfile
+    dockerfilePath: ./Dockerfile.render
     dockerContext: .
+    healthCheckPath: /healthz
     envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_GRPC_HOST
+        value: localhost:50053
       - key: ORCHESTRATOR_GRPC_PORT
         value: "50053"
+      - key: GRPC_DEADLINE_MS
+        value: "8000"
       - key: RAG_MIN_CONFIDENCE
         value: "0.012"
       - key: RAG_MAX_ATTEMPTS
@@ -20,27 +29,7 @@ services:
       - key: OPENAI_API_KEY
         sync: false
 
-  # 2. Apollo GraphQL Gateway (public)
-  - type: web
-    name: arch-gateway
-    runtime: docker
-    plan: free
-    region: oregon
-    dockerfilePath: ./gateway/Dockerfile
-    dockerContext: .
-    healthCheckPath: /healthz
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: AI_GRPC_HOST
-        fromService:
-          type: pserv
-          name: arch-ai-orchestrator
-          property: hostport
-      - key: GRPC_DEADLINE_MS
-        value: "8000"
-
-  # 3. Next.js Frontend (public)
+  # 2. Next.js Frontend (public)
   - type: web
     name: arch-frontend
     runtime: node

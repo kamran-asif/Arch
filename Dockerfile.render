@@ -1,0 +1,38 @@
+# Single free-tier Render web service: GraphQL gateway (public, $PORT)
+# + LangGraph AI orchestrator (gRPC on localhost:50053) in one container.
+# Build context: repository root.
+
+FROM node:20-bookworm-slim AS gateway-build
+WORKDIR /app/gateway
+COPY gateway/package*.json ./
+RUN npm install
+COPY gateway/ ./
+RUN npm run build && npm prune --omit=dev
+
+FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 NODE_ENV=production
+WORKDIR /app
+
+# Node runtime for the gateway
+COPY --from=node:20-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+
+# AI orchestrator
+COPY services/ai-orchestrator/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+COPY proto ./proto
+COPY scripts ./scripts
+COPY services/search-service/hybrid_ranker.py ./services/search-service/hybrid_ranker.py
+COPY services/ai-orchestrator ./services/ai-orchestrator
+RUN python scripts/compile_protos.py
+
+# Gateway
+COPY --from=gateway-build /app/gateway/dist ./gateway/dist
+COPY --from=gateway-build /app/gateway/node_modules ./gateway/node_modules
+COPY --from=gateway-build /app/gateway/package.json ./gateway/package.json
+
+ENV PROTO_PATH=/app/proto/service.proto \
+    AI_GRPC_HOST=localhost:50053 \
+    ORCHESTRATOR_GRPC_PORT=50053
+
+EXPOSE 4000
+CMD ["sh", "-c", "python services/ai-orchestrator/main.py & exec node gateway/dist/server.js"]
