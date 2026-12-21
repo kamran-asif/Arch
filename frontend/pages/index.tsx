@@ -1,4 +1,4 @@
-import React, { useState, FormEvent } from 'react';
+import React, { useState, useEffect, FormEvent } from 'react';
 import Head from 'next/head';
 import {
   Home as HomeIcon,
@@ -63,6 +63,41 @@ export default function Home(): JSX.Element {
   const [loading, setLoading] = useState<boolean>(false);
   const [queryResults, setQueryResults] = useState<QueryResult[]>([]);
   const [notificationsCount, setNotificationsCount] = useState<number>(3);
+  const [showAddSource, setShowAddSource] = useState<boolean>(false);
+  const [newSourceName, setNewSourceName] = useState<string>('');
+  const [connectedSources, setConnectedSources] = useState<string[]>(['GitHub', 'Slack', 'Jira', 'Notion', 'Google Drive']);
+
+  const TABS = ['Home', 'Ask Arch', 'Sources', 'Integrations', 'Documents', 'Analytics', 'Alerts', 'Settings'];
+  const tabSlug = (t: string): string => t.toLowerCase().replace(/\s+/g, '-');
+
+  // Deep-linkable tabs: #sources, #ask-arch, ...
+  useEffect(() => {
+    const fromHash = (): void => {
+      const slug = window.location.hash.replace('#', '');
+      const match = TABS.find((t) => tabSlug(t) === slug);
+      if (match) setActiveTab(match);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const slug = activeTab === 'Home' ? '' : `#${tabSlug(activeTab)}`;
+    window.history.replaceState(null, '', `${window.location.pathname}${slug}`);
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
+
+  const handleAddSource = (e: FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    const name = newSourceName.trim();
+    if (name && !connectedSources.includes(name)) {
+      setConnectedSources((prev) => [...prev, name]);
+    }
+    setNewSourceName('');
+    setShowAddSource(false);
+  };
 
   const renderSourceIcon = (source: string): JSX.Element => {
     switch (source.toLowerCase()) {
@@ -193,6 +228,176 @@ export default function Home(): JSX.Element {
     { id: 3, title: 'Jira issue updated', subtext: 'PROJ-456 moved to In Progress', source: 'Jira', time: '5m ago' },
     { id: 4, title: 'Mention in #dev-team', subtext: '@Kamran Asif check the latest docs', source: 'Slack', time: '7m ago' }
   ];
+
+  const cardStyle: React.CSSProperties = { padding: '20px' };
+  const h2Style: React.CSSProperties = { fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', marginBottom: '6px' };
+  const subStyle: React.CSSProperties = { fontSize: '0.92rem', color: '#64748b', marginBottom: '24px' };
+  const primaryBtn: React.CSSProperties = { padding: '10px 18px', backgroundColor: '#7c3aed', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 600, cursor: 'pointer' };
+  const rowStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid #f1f5f9' };
+
+  const renderResults = (limit?: number): JSX.Element | null =>
+    queryResults.length === 0 ? null : (
+      <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        {(limit ? queryResults.slice(0, limit) : queryResults).map((res) => (
+          <div key={res.id} className="arch-card" style={{ padding: '16px 20px', backgroundColor: '#fcfaff', borderColor: '#d8b4fe' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#7c3aed' }}>⚡ {res.source}</span>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{res.time}</span>
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#0f172a', marginBottom: '4px' }}>Q: &quot;{res.query}&quot;</div>
+            <div style={{ fontSize: '0.88rem', color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{res.answer}</div>
+          </div>
+        ))}
+      </div>
+    );
+
+  const renderTabView = (): JSX.Element => {
+    switch (activeTab) {
+      case 'Ask Arch':
+        return (
+          <div>
+            <h2 style={h2Style}>Ask Arch</h2>
+            <p style={subStyle}>Multi-agent hybrid RAG over your connected sources.</p>
+            <form onSubmit={handleSendPrompt} style={{ display: 'flex', gap: '10px' }}>
+              <input
+                type="text"
+                placeholder="Ask Arch anything..."
+                value={prompt}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPrompt(e.target.value)}
+                style={{ flex: 1, height: '52px', padding: '0 18px', border: '1px solid #e2e8f0', borderRadius: '14px', fontSize: '0.95rem', outline: 'none' }}
+                autoFocus
+              />
+              <button type="submit" disabled={loading} style={primaryBtn}>{loading ? 'Thinking…' : 'Ask'}</button>
+            </form>
+            {queryResults.length === 0 ? (
+              <div style={{ marginTop: '24px' }}>
+                <div style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '10px' }}>Try one of these:</div>
+                {recentQueries.map((q) => (
+                  <button key={q.id} className="source-pill" style={{ margin: '0 8px 8px 0' }} onClick={() => setPrompt(q.title)}>
+                    {q.title}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              renderResults()
+            )}
+          </div>
+        );
+
+      case 'Sources':
+      case 'Integrations':
+        return (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <h2 style={h2Style}>{activeTab}</h2>
+                <p style={subStyle}>{connectedSources.length} sources connected and syncing via webhooks + Kafka.</p>
+              </div>
+              <button style={primaryBtn} onClick={() => setShowAddSource(true)}>+ Add Source</button>
+            </div>
+            <div className="arch-card" style={cardStyle}>
+              {connectedSources.map((s) => (
+                <div key={s} style={rowStyle}>
+                  {renderSourceIcon(s)}
+                  <span style={{ flex: 1, fontWeight: 600 }}>{s}</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#16a34a', backgroundColor: '#dcfce7', padding: '3px 8px', borderRadius: '12px' }}>● Connected</span>
+                  <button
+                    style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', cursor: 'pointer' }}
+                    onClick={() => { setActiveSource(s); setActiveTab('Home'); }}
+                  >
+                    View queries
+                  </button>
+                  <button
+                    style={{ border: '1px solid #fecaca', background: '#fff', color: '#dc2626', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', cursor: 'pointer' }}
+                    onClick={() => setConnectedSources((prev) => prev.filter((x) => x !== s))}
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Documents': {
+        const q = searchQuery.trim().toLowerCase();
+        const docs = recentUpdates.filter((d) => !q || `${d.title} ${d.subtext} ${d.source}`.toLowerCase().includes(q));
+        return (
+          <div>
+            <h2 style={h2Style}>Documents</h2>
+            <p style={subStyle}>{q ? `Results for "${searchQuery}"` : 'Recently indexed documents.'}</p>
+            <div className="arch-card" style={cardStyle}>
+              {docs.length === 0 && <div style={{ color: '#64748b' }}>No documents match your search.</div>}
+              {docs.map((d) => (
+                <div key={d.id} style={rowStyle}>
+                  {renderSourceIcon(d.source)}
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600 }}>{d.title}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{d.subtext}</div>
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{d.time}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'Analytics':
+        return (
+          <div>
+            <h2 style={h2Style}>Analytics</h2>
+            <p style={subStyle}>Agent activity and query performance.</p>
+            <div className="arch-card" style={cardStyle}>
+              {agentActivities.map((a) => (
+                <div key={a.id} style={rowStyle}>
+                  <Bot size={18} color={a.color} />
+                  <span style={{ fontWeight: 600, width: '160px' }}>{a.agent}</span>
+                  <span style={{ flex: 1, color: '#475569', fontSize: '0.85rem' }}>{a.action}</span>
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{a.time}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Alerts':
+        return (
+          <div>
+            <h2 style={h2Style}>Alerts</h2>
+            <p style={subStyle}>Live updates from your connected sources.</p>
+            <div className="arch-card" style={cardStyle}>
+              {recentUpdates.map((u) => (
+                <div key={u.id} style={rowStyle}>
+                  <Bell size={16} color="#7c3aed" />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600 }}>{u.title}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{u.subtext} · {u.source}</div>
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{u.time}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'Settings':
+        return (
+          <div>
+            <h2 style={h2Style}>Settings</h2>
+            <p style={subStyle}>Workspace configuration.</p>
+            <div className="arch-card" style={cardStyle}>
+              <div style={rowStyle}><span style={{ width: '180px', fontWeight: 600 }}>Workspace</span><span>NIT Agartala · Enterprise Plan</span></div>
+              <div style={rowStyle}><span style={{ width: '180px', fontWeight: 600 }}>GraphQL Gateway</span><code>{process.env.NEXT_PUBLIC_GATEWAY_URL || 'http://localhost:4000'}/graphql</code></div>
+              <div style={rowStyle}><span style={{ width: '180px', fontWeight: 600 }}>Connected sources</span><span>{connectedSources.join(', ')}</span></div>
+            </div>
+          </div>
+        );
+
+      default:
+        return <div />;
+    }
+  };
 
   const filteredQueries = activeSource === 'All' 
     ? recentQueries 
@@ -370,6 +575,7 @@ export default function Home(): JSX.Element {
               placeholder="Search across your knowledge base..."
               value={searchQuery}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') setActiveTab('Documents'); }}
               style={{
                 width: '100%',
                 height: '42px',
@@ -424,7 +630,7 @@ export default function Home(): JSX.Element {
 
             <div style={{ position: 'relative' }}>
               <button
-                onClick={() => setNotificationsCount(0)}
+                onClick={() => { setNotificationsCount(0); setActiveTab('Alerts'); }}
                 style={{
                   width: '38px',
                   height: '38px',
@@ -473,6 +679,7 @@ export default function Home(): JSX.Element {
 
         {/* MAIN DASHBOARD CONTENT AREA */}
         <main style={{ padding: '32px', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+          {activeTab !== 'Home' ? renderTabView() : (<>
           
           {/* GREETING & PROMPT SECTION */}
           <div style={{ marginBottom: '28px' }}>
@@ -574,6 +781,7 @@ export default function Home(): JSX.Element {
               ))}
               <button
                 className="source-pill"
+                onClick={() => setShowAddSource(true)}
                 style={{ borderStyle: 'dashed', backgroundColor: 'transparent', color: '#64748b' }}
               >
                 <Plus size={16} color="#64748b" />
@@ -719,7 +927,7 @@ export default function Home(): JSX.Element {
             <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>Recent Queries</h3>
-                <button style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
+                <button onClick={() => setActiveTab('Ask Arch')} style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
                   View all
                 </button>
               </div>
@@ -748,7 +956,7 @@ export default function Home(): JSX.Element {
             <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>AI Agent Activity</h3>
-                <button style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
+                <button onClick={() => setActiveTab('Analytics')} style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
                   View all
                 </button>
               </div>
@@ -868,7 +1076,7 @@ export default function Home(): JSX.Element {
             </div>
 
             {/* BUTTON ACTION */}
-            <button
+            <button onClick={() => setActiveTab('Analytics')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -888,7 +1096,36 @@ export default function Home(): JSX.Element {
             </button>
           </div>
 
+          </>)}
         </main>
+
+        {/* ADD SOURCE MODAL */}
+        {showAddSource && (
+          <div
+            onClick={() => setShowAddSource(false)}
+            style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}
+          >
+            <form
+              onSubmit={handleAddSource}
+              onClick={(e) => e.stopPropagation()}
+              className="arch-card"
+              style={{ padding: '24px', width: '380px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Add a source</h3>
+              <input
+                autoFocus
+                placeholder="e.g. Confluence, Linear, Dropbox"
+                value={newSourceName}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewSourceName(e.target.value)}
+                style={{ height: '42px', padding: '0 12px', border: '1px solid #e2e8f0', borderRadius: '10px', outline: 'none' }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setShowAddSource(false)} style={{ padding: '10px 16px', border: '1px solid #e2e8f0', background: '#fff', borderRadius: '12px', cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" style={primaryBtn}>Connect</button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );
