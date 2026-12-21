@@ -19,7 +19,8 @@ import {
   Cloud,
   TrendingUp,
   Bot,
-  GraduationCap
+  GraduationCap,
+  ExternalLink
 } from 'lucide-react';
 
 interface QueryResult {
@@ -35,16 +36,21 @@ interface RecentQuery {
   title: string;
   source: string;
   time: string;
+  url: string;
+  isExternal: boolean;
 }
 
 interface AgentActivity {
   id: number;
+  agentId: string;
   agent: string;
   action: string;
   time: string;
   color: string;
   bgColor: string;
   iconBadge: string;
+  url: string;
+  isExternal: boolean;
 }
 
 interface RecentUpdate {
@@ -53,6 +59,9 @@ interface RecentUpdate {
   subtext: string;
   source: string;
   time: string;
+  url: string;
+  isExternal: boolean;
+  targetTab?: string;
 }
 
 export default function Home(): JSX.Element {
@@ -66,6 +75,8 @@ export default function Home(): JSX.Element {
   const [showAddSource, setShowAddSource] = useState<boolean>(false);
   const [newSourceName, setNewSourceName] = useState<string>('');
   const [connectedSources, setConnectedSources] = useState<string[]>(['GitHub', 'Slack', 'Jira', 'Notion', 'Google Drive']);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const [selectedUpdateId, setSelectedUpdateId] = useState<number | null>(null);
 
   const TABS = ['Home', 'Ask Arch', 'Sources', 'Integrations', 'Documents', 'Analytics', 'Alerts', 'Settings'];
   const tabSlug = (t: string): string => t.toLowerCase().replace(/\s+/g, '-');
@@ -146,11 +157,9 @@ export default function Home(): JSX.Element {
     }
   };
 
-  const handleSendPrompt = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
-    e.preventDefault();
-    if (!prompt.trim() || loading) return;
+  const executePrompt = async (userText: string): Promise<void> => {
+    if (!userText.trim() || loading) return;
 
-    const userText = prompt;
     setPrompt('');
     setLoading(true);
 
@@ -207,26 +216,49 @@ export default function Home(): JSX.Element {
     }
   };
 
+  const handleSendPrompt = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    await executePrompt(prompt);
+  };
+
+  const handleOpenQuery = (item: RecentQuery): void => {
+    setActiveTab('Ask Arch');
+    void executePrompt(item.title);
+  };
+
+  const handleOpenAgent = (act: AgentActivity): void => {
+    setSelectedAgentId(act.agentId);
+    setActiveTab('Analytics');
+  };
+
+  const handleOpenUpdate = (item: RecentUpdate): void => {
+    setSelectedUpdateId(item.id);
+    if (item.targetTab === 'Documents') {
+      setSearchQuery('');
+    }
+    setActiveTab(item.targetTab || 'Documents');
+  };
+
   const recentQueries: RecentQuery[] = [
-    { id: 1, title: 'How to handle authentication in Arch?', source: 'Notion', time: '2m ago' },
-    { id: 2, title: 'Show me the latest PRs in the backend repo', source: 'GitHub', time: '15m ago' },
-    { id: 3, title: 'Jira issues assigned to my team', source: 'Jira', time: '1h ago' },
-    { id: 4, title: "What's the update in product roadmap?", source: 'Slack', time: '2h ago' },
-    { id: 5, title: 'Find the deployment guide', source: 'Google Drive', time: '3h ago' }
+    { id: 1, title: 'How to handle authentication in Arch?', source: 'Notion', time: '2m ago', url: '#ask-arch', isExternal: false },
+    { id: 2, title: 'Show me the latest PRs in the backend repo', source: 'GitHub', time: '15m ago', url: '#ask-arch', isExternal: false },
+    { id: 3, title: 'Jira issues assigned to my team', source: 'Jira', time: '1h ago', url: '#ask-arch', isExternal: false },
+    { id: 4, title: "What's the update in product roadmap?", source: 'Slack', time: '2h ago', url: '#ask-arch', isExternal: false },
+    { id: 5, title: 'Find the deployment guide', source: 'Google Drive', time: '3h ago', url: '#ask-arch', isExternal: false }
   ];
 
   const agentActivities: AgentActivity[] = [
-    { id: 1, agent: 'Research Agent', action: 'Indexed 42 new documents from GitHub', time: '10m ago', color: '#9333ea', bgColor: '#f3e8ff', iconBadge: 'purple' },
-    { id: 2, agent: 'Summarizer Agent', action: 'Generated summary for Jira ticket PROJ-123', time: '25m ago', color: '#16a34a', bgColor: '#dcfce7', iconBadge: 'green' },
-    { id: 3, agent: 'Notifier Agent', action: 'Sent 12 new updates to #arch-alerts', time: '35m ago', color: '#2563eb', bgColor: '#dbeafe', iconBadge: 'blue' },
-    { id: 4, agent: 'Indexer Agent', action: 'Synced 98 files from Google Drive', time: '1h ago', color: '#ea580c', bgColor: '#ffedd5', iconBadge: 'orange' }
+    { id: 1, agentId: 'research-agent', agent: 'Research Agent', action: 'Indexed 42 new documents from GitHub', time: '10m ago', color: '#9333ea', bgColor: '#f3e8ff', iconBadge: 'purple', url: '#analytics', isExternal: false },
+    { id: 2, agentId: 'summarizer-agent', agent: 'Summarizer Agent', action: 'Generated summary for Jira ticket PROJ-123', time: '25m ago', color: '#16a34a', bgColor: '#dcfce7', iconBadge: 'green', url: '#analytics', isExternal: false },
+    { id: 3, agentId: 'notifier-agent', agent: 'Notifier Agent', action: 'Sent 12 new updates to #arch-alerts', time: '35m ago', color: '#2563eb', bgColor: '#dbeafe', iconBadge: 'blue', url: '#analytics', isExternal: false },
+    { id: 4, agentId: 'indexer-agent', agent: 'Indexer Agent', action: 'Synced 98 files from Google Drive', time: '1h ago', color: '#ea580c', bgColor: '#ffedd5', iconBadge: 'orange', url: '#analytics', isExternal: false }
   ];
 
   const recentUpdates: RecentUpdate[] = [
-    { id: 1, title: 'New document added in Notion', subtext: 'System Design / Microservices', source: 'Notion', time: 'Just now' },
-    { id: 2, title: 'New commit in arch-backend', subtext: 'feat: add kafka consumer', source: 'GitHub', time: '2m ago' },
-    { id: 3, title: 'Jira issue updated', subtext: 'PROJ-456 moved to In Progress', source: 'Jira', time: '5m ago' },
-    { id: 4, title: 'Mention in #dev-team', subtext: '@Kamran Asif check the latest docs', source: 'Slack', time: '7m ago' }
+    { id: 1, title: 'New document added in Notion', subtext: 'System Design / Microservices', source: 'Notion', time: 'Just now', url: '#documents', isExternal: false, targetTab: 'Documents' },
+    { id: 2, title: 'New commit in arch-backend', subtext: 'feat: add kafka consumer', source: 'GitHub', time: '2m ago', url: 'https://github.com/kamran-asif/Arch/commits/main', isExternal: true },
+    { id: 3, title: 'Jira issue updated', subtext: 'PROJ-456 moved to In Progress', source: 'Jira', time: '5m ago', url: '#alerts', isExternal: false, targetTab: 'Alerts' },
+    { id: 4, title: 'Mention in #dev-team', subtext: '@Kamran Asif check the latest docs', source: 'Slack', time: '7m ago', url: '#alerts', isExternal: false, targetTab: 'Alerts' }
   ];
 
   const cardStyle: React.CSSProperties = { padding: '20px' };
@@ -328,16 +360,45 @@ export default function Home(): JSX.Element {
             <p style={subStyle}>{q ? `Results for "${searchQuery}"` : 'Recently indexed documents.'}</p>
             <div className="arch-card" style={cardStyle}>
               {docs.length === 0 && <div style={{ color: '#64748b' }}>No documents match your search.</div>}
-              {docs.map((d) => (
-                <div key={d.id} style={rowStyle}>
-                  {renderSourceIcon(d.source)}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600 }}>{d.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{d.subtext}</div>
-                  </div>
-                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{d.time}</span>
-                </div>
-              ))}
+              {docs.map((d) => {
+                const isSelected = selectedUpdateId === d.id;
+                const content = (
+                  <>
+                    <div style={{ marginTop: '2px' }}>{renderSourceIcon(d.source)}</div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>{d.title}</span>
+                        {d.isExternal && <ExternalLink size={13} color="#94a3b8" />}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{d.subtext}</div>
+                    </div>
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{d.time}</span>
+                  </>
+                );
+
+                return d.isExternal ? (
+                  <a
+                    key={d.id}
+                    href={d.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`clickable-row ${isSelected ? 'selected-row' : ''}`}
+                    style={{ alignItems: 'center', borderBottom: '1px solid #f1f5f9', padding: '12px 10px' }}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => { setSelectedUpdateId(d.id); setActiveTab('Ask Arch'); void executePrompt(`Summarize "${d.title}: ${d.subtext}"`); }}
+                    className={`clickable-row ${isSelected ? 'selected-row' : ''}`}
+                    style={{ alignItems: 'center', borderBottom: '1px solid #f1f5f9', padding: '12px 10px' }}
+                  >
+                    {content}
+                  </button>
+                );
+              })}
             </div>
           </div>
         );
@@ -350,12 +411,18 @@ export default function Home(): JSX.Element {
             <p style={subStyle}>Agent activity and query performance.</p>
             <div className="arch-card" style={cardStyle}>
               {agentActivities.map((a) => (
-                <div key={a.id} style={rowStyle}>
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setSelectedAgentId(a.agentId)}
+                  className={`clickable-row ${selectedAgentId === a.agentId ? 'selected-row' : ''}`}
+                  style={{ alignItems: 'center', borderBottom: '1px solid #f1f5f9', padding: '12px 10px' }}
+                >
                   <Bot size={18} color={a.color} />
                   <span style={{ fontWeight: 600, width: '160px' }}>{a.agent}</span>
                   <span style={{ flex: 1, color: '#475569', fontSize: '0.85rem' }}>{a.action}</span>
                   <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{a.time}</span>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -367,16 +434,45 @@ export default function Home(): JSX.Element {
             <h2 style={h2Style}>Alerts</h2>
             <p style={subStyle}>Live updates from your connected sources.</p>
             <div className="arch-card" style={cardStyle}>
-              {recentUpdates.map((u) => (
-                <div key={u.id} style={rowStyle}>
-                  <Bell size={16} color="#7c3aed" />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600 }}>{u.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{u.subtext} · {u.source}</div>
-                  </div>
-                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{u.time}</span>
-                </div>
-              ))}
+              {recentUpdates.map((u) => {
+                const isSelected = selectedUpdateId === u.id;
+                const content = (
+                  <>
+                    <Bell size={16} color="#7c3aed" style={{ marginTop: '2px', flexShrink: 0 }} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>{u.title}</span>
+                        {u.isExternal && <ExternalLink size={13} color="#94a3b8" />}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{u.subtext} · {u.source}</div>
+                    </div>
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{u.time}</span>
+                  </>
+                );
+
+                return u.isExternal ? (
+                  <a
+                    key={u.id}
+                    href={u.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`clickable-row ${isSelected ? 'selected-row' : ''}`}
+                    style={{ alignItems: 'center', borderBottom: '1px solid #f1f5f9', padding: '12px 10px' }}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => { setSelectedUpdateId(u.id); setActiveTab('Ask Arch'); void executePrompt(`Tell me about "${u.title}: ${u.subtext}"`); }}
+                    className={`clickable-row ${isSelected ? 'selected-row' : ''}`}
+                    style={{ alignItems: 'center', borderBottom: '1px solid #f1f5f9', padding: '12px 10px' }}
+                  >
+                    {content}
+                  </button>
+                );
+              })}
             </div>
           </div>
         );
@@ -932,9 +1028,14 @@ export default function Home(): JSX.Element {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {filteredQueries.map((item) => (
-                  <div key={item.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleOpenQuery(item)}
+                    className="clickable-row"
+                  >
                     <div style={{ marginTop: '2px' }}>{renderSourceIcon(item.source)}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1e293b', lineHeight: '1.3', marginBottom: '3px' }}>
@@ -947,7 +1048,7 @@ export default function Home(): JSX.Element {
                     <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
                       {item.time}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -956,16 +1057,22 @@ export default function Home(): JSX.Element {
             <div className="arch-card" style={{ gridColumn: 'span 4', padding: '20px', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: '#0f172a' }}>AI Agent Activity</h3>
-                <button onClick={() => setActiveTab('Analytics')} style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
+                <button onClick={() => { setSelectedAgentId(null); setActiveTab('Analytics'); }} style={{ border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: '500', color: '#64748b', cursor: 'pointer' }}>
                   View all
                 </button>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', position: 'relative' }}>
-                <div style={{ position: 'absolute', left: '16px', top: '16px', bottom: '16px', width: '2px', backgroundColor: '#f1f5f9', zIndex: 0 }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative' }}>
+                <div style={{ position: 'absolute', left: '16px', top: '24px', bottom: '24px', width: '2px', backgroundColor: '#f1f5f9', zIndex: 0 }} />
 
                 {agentActivities.map((act) => (
-                  <div key={act.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => handleOpenAgent(act)}
+                    className="clickable-row"
+                    style={{ position: 'relative', zIndex: 1 }}
+                  >
                     <div
                       style={{
                         width: '32px',
@@ -989,7 +1096,7 @@ export default function Home(): JSX.Element {
                         {act.action}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -1003,23 +1110,47 @@ export default function Home(): JSX.Element {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {recentUpdates.map((item) => (
-                  <div key={item.id} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                    <div style={{ marginTop: '2px' }}>{renderSourceIcon(item.source)}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1e293b', marginBottom: '2px' }}>
-                        {item.title}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {recentUpdates.map((item) => {
+                  const rowContent = (
+                    <>
+                      <div style={{ marginTop: '2px' }}>{renderSourceIcon(item.source)}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1e293b', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span>{item.title}</span>
+                          {item.isExternal && <ExternalLink size={12} color="#94a3b8" style={{ flexShrink: 0 }} />}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                          {item.subtext}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                        {item.subtext}
-                      </div>
-                    </div>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
-                      {item.time}
-                    </span>
-                  </div>
-                ))}
+                      <span style={{ fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                        {item.time}
+                      </span>
+                    </>
+                  );
+
+                  return item.isExternal ? (
+                    <a
+                      key={item.id}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="clickable-row"
+                    >
+                      {rowContent}
+                    </a>
+                  ) : (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleOpenUpdate(item)}
+                      className="clickable-row"
+                    >
+                      {rowContent}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
